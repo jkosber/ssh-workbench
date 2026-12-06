@@ -35,7 +35,7 @@ from ssh_workbench.config import (
 )
 
 MARKER = "qzx7private"
-HOME = PurePosixPath("/home/fictional")
+HOME = PurePosixPath("/home/dev")
 SAFE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-")
 HOSTILE = [
     "",

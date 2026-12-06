@@ -29,7 +29,7 @@ from ssh_workbench.config import ConfigError, Machine, validate_machine
 # The getopt string in the OpenSSH 10.6p2 `ssh` binary: every letter it takes,
 # a colon after each that takes a value.
 SSH_OPTSTRING = "1246ACGKMNTVXYZafgknqstvxyB:D:E:F:I:J:L:O:P:Q:R:S:W:b:c:e:i:l:m:o:p:w:"
-FICTIONAL_HOME = "/home/fictional"
+FICTIONAL_HOME = "/home/dev"
 INVALID_MACHINE = (
     "Invalid machine settings. Check its ID, user, addresses, port and key."
 )
@@ -163,7 +163,7 @@ keys = st.one_of(
         [
             "~/.ssh/id_fictional",
             "~\\.ssh\\id_fictional",
-            "/home/fictional/.ssh/id",
+            "/home/dev/.ssh/id",
             "C:\\Fictional Keys\\id",
             "~/.ssh/id_fictional.pub",
             "~/../x",
@@ -342,7 +342,7 @@ def test_any_field_values_raise_only_launch_errors(
 
 
 valid_keys = st.sampled_from(
-    ["~/.ssh/id_fictional", "~\\keys\\id", "/home/fictional/id", "C:\\Keys\\id"]
+    ["~/.ssh/id_fictional", "~\\keys\\id", "/home/dev/id", "C:\\Keys\\id"]
 )
 FIELDS = ("id", "alias", "user", "port", "key", "addresses")
 valid_fields = st.fixed_dictionaries(

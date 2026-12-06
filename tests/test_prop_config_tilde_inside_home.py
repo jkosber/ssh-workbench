@@ -21,8 +21,8 @@ KEY_RULE = (
     "expected an absolute path or one starting with ~/, "
     "without quotes, %, ${ or control characters"
 )
-POSIX_HOME = "/home/fictional"
-WINDOWS_HOME = "C:\\Users\\fictional"
+POSIX_HOME = "/home/dev"
+WINDOWS_HOME = "C:\\Users\\dev"
 # No ":" (a drive is a separate rule), no "p" (".pub" is a separate rule).
 NAMES = st.text(alphabet="abc019_-.", min_size=1, max_size=5)
 PARTS = st.one_of(st.sampled_from(["", ".", ".."]), NAMES)

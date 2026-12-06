@@ -176,13 +176,13 @@ def bounded_ports() -> None:
 class _PosixHome(PurePosixPath):
     @classmethod
     def home(cls) -> PurePosixPath:
-        return cls("/home/fictional")
+        return cls("/home/dev")
 
 
 class _WindowsHome(PureWindowsPath):
     @classmethod
     def home(cls) -> PureWindowsPath:
-        return cls("C:\\Users\\fictional")
+        return cls("C:\\Users\\dev")
 
 
 def tilde_failures(flavour, bound: int) -> tuple[int, str | None, str | None]:
