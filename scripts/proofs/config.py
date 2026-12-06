@@ -387,9 +387,7 @@ def home_escapes(home: PurePath, alphabet: str, longest: int) -> tuple[int, list
 
 
 def windows_expansion(key: str) -> str:
-    with mock.patch.object(
-        Path, "home", return_value=PureWindowsPath("C:/Users/dev")
-    ):
+    with mock.patch.object(Path, "home", return_value=PureWindowsPath("C:/Users/dev")):
         return ssh.key_argument(key)
 
 
@@ -405,9 +403,7 @@ def prove_key_home() -> None:
         report("REFUTED", "tilde-key-stays-in-home-posix", f"{escapes[0]!r}; {scope}")
     else:
         report("BOUNDED", "tilde-key-stays-in-home-posix", scope)
-    count, escapes = home_escapes(
-        PureWindowsPath("C:/Users/dev"), alphabet, longest
-    )
+    count, escapes = home_escapes(PureWindowsPath("C:/Users/dev"), alphabet, longest)
     scope = scope.replace("all", "of", 1)
     if escapes:
         shortest = min(escapes, key=lambda value: (len(value), value))
