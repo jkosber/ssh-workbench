@@ -1034,12 +1034,29 @@ def test_guard_rule_follows_shared_builders() -> None:
     assert app_builders(support) == frozenset({"run_app", "start"})
 
 
+def polling_steps(source: str) -> set[tuple[int, int]]:
+    """Where a call sits inside a while loop that tests a condition: a sleep
+    there is one step of a wait for that condition, not a fixed pause."""
+    return {
+        (node.lineno, node.col_offset)
+        for loop in ast.walk(ast.parse(source))
+        if isinstance(loop, ast.While) and not isinstance(loop.test, ast.Constant)
+        for node in ast.walk(loop)
+        if isinstance(node, ast.Call)
+    }
+
+
 def fixed_wait_violations(file: str, source: str) -> list[str]:
     """Fixed pauses: time.sleep, asyncio.sleep with a delay, pilot.pause with one."""
     found = []
+    polled = polling_steps(source)
     for scope, _, node, name in calls(source):
         where = place(file, node.lineno, scope)
         arguments = [*node.args, *[keyword.value for keyword in node.keywords]]
+        if name in ("time.sleep", "asyncio.sleep") and (
+            (node.lineno, node.col_offset) in polled
+        ):
+            continue
         if name == "time.sleep":
             found.append(f"{where}: {ast.unparse(node)}")
         elif name == "asyncio.sleep" and not (
@@ -1090,3 +1107,18 @@ def test_wait_rule_reports_each_fixed_pause(source: str, call: str) -> None:
 def test_wait_rule_accepts_yielding_and_bare_pauses() -> None:
     source = "import asyncio\nasyncio.sleep(0)\npilot.pause()\n"
     assert fixed_wait_violations("test_x.py", source) == []
+
+
+def test_wait_rule_accepts_a_sleep_that_polls_a_condition() -> None:
+    source = "import time\nwhile not done():\n    time.sleep(0.01)\n"
+    assert fixed_wait_violations("test_x.py", source) == []
+
+
+@pytest.mark.parametrize(
+    "loop", ["while True:", "while 1:", "for _ in range(3):"], ids=str
+)
+def test_wait_rule_reports_a_sleep_in_a_loop_without_a_condition(loop: str) -> None:
+    source = f"import time\n{loop}\n    time.sleep(0.01)\n"
+    assert fixed_wait_violations("test_x.py", source) == [
+        "test_x.py:3 in <module>: time.sleep(0.01)"
+    ]
