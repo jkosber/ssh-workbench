@@ -6,6 +6,16 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 from external_boundaries import EXTERNAL_BOUNDARIES, WINDOWS_OPENER
+from hypothesis import settings
+
+# Property tests draw the same examples on every run, here and in CI, and have
+# no per-example deadline: the headless UI is slow. --hypothesis-profile=explore
+# draws new ones.
+settings.register_profile(
+    "gate", derandomize=True, deadline=None, database=None, print_blob=True
+)
+settings.register_profile("explore", deadline=None, max_examples=1000)
+settings.load_profile("gate")
 
 
 @pytest.fixture(scope="session")
