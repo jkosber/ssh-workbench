@@ -5,6 +5,7 @@ strings naming the file and line. Each rule has two tests: the repository has
 none, and a seeded violation is reported.
 """
 
+import os
 import posixpath
 import re
 import shutil
@@ -41,12 +42,16 @@ def tracked_files() -> list[str]:
         if result.returncode == 0:
             names = [name for name in result.stdout.decode().split("\0") if name]
     if not names:
-        names = [
-            path.relative_to(ROOT).as_posix()
-            for path in ROOT.rglob("*")
-            if path.is_file()
-            and not UNTRACKED_FOLDERS & set(path.relative_to(ROOT).parts)
-        ]
+        for folder, subfolders, files in os.walk(ROOT):
+            subfolders[:] = [
+                name for name in subfolders if name not in UNTRACKED_FOLDERS
+            ]
+            base = Path(folder).relative_to(ROOT)
+            names += [
+                (base / name).as_posix()
+                for name in files
+                if name not in UNTRACKED_FOLDERS
+            ]
     return sorted(name for name in names if (ROOT / name).is_file())
 
 
@@ -293,10 +298,7 @@ def link_violations(markdown: dict[str, str], paths: list[str]) -> list[str]:
                 if resolved not in existing:
                     found.append(f"{file}:{number}: {target} (no such file)")
                 elif anchor and resolved.endswith(".md"):
-                    heading_text = markdown.get(resolved)
-                    if heading_text is None:
-                        heading_text = (ROOT / resolved).read_text(encoding="utf-8")
-                    if anchor not in anchors(heading_text):
+                    if anchor not in anchors(markdown.get(resolved, "")):
                         found.append(f"{file}:{number}: {target} (no such heading)")
     return found
 
