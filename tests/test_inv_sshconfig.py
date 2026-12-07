@@ -18,7 +18,8 @@ from ssh_workbench.config import is_valid_ssh_alias
 from ssh_workbench.sshconfig import host_names
 
 # Every character str.splitlines breaks a line at. OpenSSH breaks only at "\n",
-# so these tests keep the others out of a line (see test_open_sshconfig.py).
+# so these tests keep the others out of a line; what the others do is in
+# test_prop_sshconfig_openssh_lines.py.
 LINE_BREAKS = "\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"
 # The never-opened Include names, as docs/architecture.md lists them.
 KEY_NAMES = (
