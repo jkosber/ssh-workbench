@@ -245,7 +245,7 @@ def test_posix_install_command_text() -> None:
         ' && if LC_ALL=C grep -v "^[[:space:]]*#" "$f"'
         f' | LC_ALL=C grep -qF "{ED_BLOB}";'
         ' then echo "SSH Workbench: the key was already installed.";'
-        ' else { if [ -s "$f" ] && [ -n "$(tail -c 1 "$f")" ]; then echo; fi;'
+        ' else { if [ -s "$f" ] && [ $(tail -c 1 "$f" | wc -l) -eq 0 ]; then echo; fi;'
         f' echo "{ED_LINE}"; }} >> "$f"'
         ' && echo "SSH Workbench: key installed."; fi'
         "'"
@@ -298,6 +298,16 @@ def test_posix_install_keeps_existing_lines_whole(tmp_path: Path) -> None:
     install_with_sh(tmp_path, ED_KEY)
 
     assert keys_file.read_bytes() == f"{other}\n{ED_LINE}\n".encode()
+
+
+def test_posix_install_starts_a_new_line_after_a_final_nul_byte(tmp_path: Path) -> None:
+    # The shell drops a NUL byte from "$(tail -c 1 ...)", which read as a newline.
+    keys_file = tmp_path / ".ssh" / "authorized_keys"
+    keys_file.parent.mkdir()
+    keys_file.write_bytes(b"\0")
+
+    assert install_with_sh(tmp_path, ED_KEY) == "SSH Workbench: key installed.\n"
+    assert keys_file.read_bytes() == b"\0\n" + f"{ED_LINE}\n".encode()
 
 
 def test_posix_install_finds_the_key_behind_options(tmp_path: Path) -> None:
