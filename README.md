@@ -118,7 +118,7 @@ The [user guide](docs/guide.md#keys) has the full list.
 | --- | --- | --- |
 | [User guide](docs/guide.md) | Users | The machine file, every feature, troubleshooting and privacy |
 | [Changelog](CHANGELOG.md) | Users | What changed in each release |
-| [Contributing](CONTRIBUTING.md) | Contributors | Setup, daily commands and project rules |
+| Contributing | Contributors | Setup, daily commands and project rules |
 | [Workflow](docs/workflow.md) | Contributors | How a task goes from idea to release |
 | [Testing](docs/testing.md) | Contributors | Automated checks and manual terminal checks |
 | Architecture | Contributors | How the code is organized and why |
