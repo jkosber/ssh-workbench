@@ -15,6 +15,8 @@ Finishing a task and releasing. Who approves what is in
   every change a user would notice.
 - [ ] The task moved from **Now** to a row in **Done** in the
   [roadmap](roadmap.md).
+- [ ] If Python, uv or Textual changed version: the findings in
+  [sources](sources.md#installed-source-and-local-runs) checked again.
 - [ ] `git diff` read once more for leftovers and accidental changes.
 
 Then push and open the pull request. Its description names the task, what
