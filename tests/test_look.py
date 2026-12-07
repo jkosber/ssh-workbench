@@ -561,6 +561,8 @@ async def test_the_details_status_takes_the_table_color() -> None:
     app = SSHWorkbenchApp(MACHINES, checker=FakeChecker())
     async with app.run_test(size=(80, 24)) as pilot:
         await checked(app, pilot)
+        # Colors as Textual resolves them: a theme color can come out one step
+        # off (#F18087 as #F08087), so contrast and color tests read these.
         variables = app.get_css_variables()
         status = app.query_one("#machine-status", Static)
         await wait_for(pilot, lambda: status.has_class("state-online"))
