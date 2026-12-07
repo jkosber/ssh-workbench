@@ -14,6 +14,10 @@ Changes by release, newest first. Version numbers follow the policy in
 - A `~/` key with a part that starts like a Windows drive, such as
   `~/.ssh/D:name`, no longer loads. Before, Windows expanded it to `D:name`,
   outside the home folder.
+- Workbench ends an SSH config line only at a line feed, as OpenSSH does.
+  Before, a carriage return, a form feed or a Unicode line separator inside a
+  line also ended it, so an `Include` after one was followed although OpenSSH
+  never reads that file.
 
 ## 0.4.1 - 2026-11-24
 

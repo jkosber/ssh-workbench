@@ -74,7 +74,9 @@ def _read(
         text = path.read_bytes().decode("utf-8", "replace")
     except OSError, RuntimeError, ValueError:
         return
-    for line in text.splitlines():
+    # As for SSH, only LF ends a line: str.splitlines also breaks at CR, FF and
+    # the Unicode separators, which would cut one OpenSSH line in two.
+    for line in text.split("\n"):
         # OpenSSH reads a line only up to its first NUL byte.
         match = _KEYWORD.match(line.split("\x00", 1)[0])
         if match is None:

@@ -295,8 +295,9 @@ The add form lists literal `Host` names from `sshconfig.host_names`. It reads
 `config` in the SSH folder (`SSH_WORKBENCH_SSH_DIR` when absolute, else
 `~/.ssh`) and follows `Include` lines: relative names from that folder, `~`
 meaning its parent, globs in sorted order, up to OpenSSH's depth of 16, each
-file once and at most 1 MB. Only `Host` and `Include` keywords are
-interpreted; names with `*`, `?` or `!`, or that fail the alias rule, are
+file once and at most 1 MB. A line ends only at a line feed, as in OpenSSH,
+never at a carriage return or a Unicode line separator. Only `Host` and
+`Include` keywords are interpreted; names with `*`, `?` or `!`, or that fail the alias rule, are
 skipped. An Include target whose own name, or whose resolved name when it is
 a symbolic link, matches `id_*`, `*.pub`, `*.pem`, `*.ppk`, `*.key`,
 `known_hosts*` or `authorized_keys*`, ignoring case, is never opened. The rule
