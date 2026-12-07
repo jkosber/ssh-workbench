@@ -115,7 +115,10 @@ ANIMATION_TICK = 0.2
 SPINNER = "▖▘▝▗"
 _NO_HANDOFF = "Cannot hand off this terminal. Run SSH Workbench in a local terminal."
 
-# Workbench's own colors; Textual derives every shade from these.
+# Workbench's own colors; Textual derives every shade from these. The look
+# comes only from Textual's theme, CSS and breakpoints: no second UI library.
+# pixel (pixelgui.com), considered in Task 20, is a TypeScript toolkit that
+# runs on Windows only through WSL.
 WORKBENCH_THEME = Theme(
     name="workbench",
     primary="#4FC1E9",
@@ -151,7 +154,9 @@ WORKBENCH_THEME = Theme(
     },
 )
 # Each state's colors, (symbol, word), as theme variables. Offline and not
-# checked share the muted color; their symbols tell them apart.
+# checked share the muted color; their symbols tell them apart. Offline is
+# grey, not red: in a homelab a machine is often off on purpose, and red
+# should mean something to fix.
 STATE_COLORS: dict[State, tuple[str, str]] = {
     State.ONLINE: ("$success", "$text-success"),
     State.OFFLINE: ("$text-muted", "$text-muted"),
@@ -221,7 +226,8 @@ class AliasesReviewed(Message):
 
 class StatusSymbol(Widget):
     """A machine's status symbol. Each state has its own shape; color and
-    motion are only added on top."""
+    motion are only added on top. Not a `Static`, so the name stays the row's
+    only one."""
 
     DEFAULT_CSS = """
     StatusSymbol {
@@ -249,7 +255,9 @@ class StatusSymbol(Widget):
 
 class RowMarker(Widget):
     """The selection marker in column 0 of a list row, shown on the highlighted
-    row. Not a `Static`, so the name stays the row's only one."""
+    row. Not a `Static`, so the name stays the row's only one. The marker and
+    the band, not the bold name, show the selection: bold never carries meaning
+    on its own, because Windows Terminal draws bold as bright by default."""
 
     def render(self) -> Content:
         return Content("▌")
@@ -657,7 +665,9 @@ class KeyList(KeyPanel):
 
 
 class KeyHelp(HelpPanel):
-    """Textual's help panel with `KeyList` in place of its key panel."""
+    """Textual's help panel with `KeyList` in place of its key panel. It mounts
+    in `#panes` on its own layer: on the screen, Textual's split shrank the
+    footer or, overlaid, covered its right end."""
 
     def compose(self) -> ComposeResult:
         yield Markdown(id="widget-help")
@@ -678,6 +688,7 @@ def _wrap_at(text: str, width: int, cut: Callable[[int, int], int | None]) -> li
     index after `start`, where the line began, and up to `end`, the index
     right after the widest prefix that fits. With None it ends at `end`."""
     width = max(width, 2)
+    # Cells, never len(): wide and combining characters are not one cell.
     cells = [Content(character).cell_length for character in text]
     rest = sum(cells)
     lines: list[str] = []
@@ -802,7 +813,9 @@ def details_width(width: int) -> int:
 
 class LinkBlock(Widget):
     """The selected machine's links, drawn from the widget's own width, so its
-    height is right on the first frame after a selection change or a resize."""
+    height is right on the first frame after a selection change or a resize.
+    URLs are plain text; a terminal that detects URLs itself may still make
+    them clickable, which is outside the app's control."""
 
     links: reactive[tuple[Link, ...]] = reactive((), layout=True)
     stacked: reactive[bool] = reactive(False, layout=True)
@@ -1262,6 +1275,8 @@ class SSHWorkbenchApp(App[None]):
                         yield Static(classes="col-lead")
                         for column in ("name", "target", "user"):
                             yield Static(column, classes=f"col-{column}", markup=False)
+                    # A ListView, not a DataTable: DataTable has no fr columns or
+                    # ellipsis, and flexible widths matter more than its header.
                     yield ListView(
                         *(
                             ListItem(

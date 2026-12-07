@@ -1,4 +1,8 @@
-"""Launch native SSH synchronously on the main thread with inherited terminal I/O."""
+"""Launch native SSH synchronously on the main thread with inherited terminal I/O.
+
+Native SSH owns authentication and host-key checks. Workbench stores no
+passwords or private keys and never opens the key file.
+"""
 
 import os
 import re
@@ -116,6 +120,9 @@ def ssh_arguments(machine: Machine, address: str | None = None) -> list[str]:
         raise SSHLaunchError(
             "Invalid machine settings. Check its ID, user, addresses, port and key."
         )
+    # HostKeyAlias changes where SSH records the host key, never whether it
+    # checks one. No SSH option or remote command ever comes from the machine
+    # file.
     arguments = ["-o", f"HostKeyAlias={machine.id}"]
     if machine.user is not None:
         arguments += ["-l", machine.user]
