@@ -23,6 +23,10 @@ Changes by release, newest first. Version numbers follow the policy in
   and the line was never offered.
 - K on a POSIX target starts the key on a new line when `authorized_keys`
   ends in a NUL byte. Before, the key was appended to that line.
+- Words in an SSH config line end only at a space or a tab, as in OpenSSH.
+  Before, a form feed, a carriage return inside the line or a Unicode space
+  also split them, so part of an `Include` path could be read as a file of its
+  own.
 
 ## 0.4.1 - 2026-11-24
 
