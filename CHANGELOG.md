@@ -18,6 +18,9 @@ Changes by release, newest first. Version numbers follow the policy in
   Before, a carriage return, a form feed or a Unicode line separator inside a
   line also ended it, so an `Include` after one was followed although OpenSSH
   never reads that file.
+- The check for Workbench's `Include` line reads lines the same way. Before,
+  a commented-out `Include` after one of those characters counted as present,
+  and the line was never offered.
 
 ## 0.4.1 - 2026-11-24
 

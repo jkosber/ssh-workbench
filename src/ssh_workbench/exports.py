@@ -124,7 +124,8 @@ def _same_file(owner: str, source: Path) -> bool:
 def include_present(text: str) -> bool:
     """Whether an `Include` of the generated file comes before any Host or Match."""
     # Windows PowerShell 5.1 writes files that start with a byte-order mark.
-    for line in text.removeprefix(chr(0xFEFF)).splitlines():
+    # As for SSH, only LF ends a line.
+    for line in text.removeprefix(chr(0xFEFF)).split("\n"):
         match = _KEYWORD.match(line)
         if match is None:
             continue
