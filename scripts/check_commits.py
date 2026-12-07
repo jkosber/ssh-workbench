@@ -1,4 +1,4 @@
-"""Check a range of commits against the commit rules in docs/workflow.md.
+"""Check a range of commits against the repository's commit rules.
 
 Run ``python scripts/check_commits.py <range>``, such as origin/main..HEAD. It
 prints one line per violation and exits 1 if there is any, 2 on a usage or Git

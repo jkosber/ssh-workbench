@@ -295,7 +295,7 @@ def openssh_round_trip(home: Path) -> None:
 
 def include_present_vs_openssh(home: Path) -> None:
     """include_present must not see an Include that OpenSSH does not apply:
-    the docs say a commented line does not count, and OpenSSH ends a line only
+    a commented line does not count, and OpenSSH ends a line only
     at LF."""
     generated = home / EXPORT_NAME
     generated.write_text(

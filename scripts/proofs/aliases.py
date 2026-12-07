@@ -147,7 +147,7 @@ def subsets(items) -> list[tuple[str, ...]]:
 
 
 def documented_review(memory, aliases, names, targets):
-    """The rule in docs/architecture.md, Rename detection, written apart."""
+    """The rename review's rule, written apart from aliases.py."""
     used = list(dict.fromkeys(aliases))
     if memory is None:
         return {}, set(), {}, AliasMemory(tuple(names), {}, {})
