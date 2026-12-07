@@ -424,8 +424,9 @@ IPv4 and IPv6 destinations, and still refuse `-- -oProxyCommand=x` as an
 invalid hostname. `HostKeyAlias` checks one `known_hosts` entry per machine,
 whichever address is used. A key starting with `~/` or `~\` is expanded with
 `Path.home()`, splitting the rest on either separator, because OpenSSH expands
-only `~/`; the rules keep that rest inside the home folder: no second root or
-drive, and no `..`, `.` or empty part. Other keys pass unchanged, and a key
+only `~/`; the rules keep that rest inside the home folder: no second root, no
+part that Windows reads as a drive (`D:name`, where `Path.joinpath` starts
+again), and no `..`, `.` or empty part. Other keys pass unchanged, and a key
 that names only a root in either system's reading, such as `/`, `C:\`,
 `\\server\share\` or `//server/share` (a UNC root on Windows), is rejected,
 as is one that ends in `..`, which names a folder.

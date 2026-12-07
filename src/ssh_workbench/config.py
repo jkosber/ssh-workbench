@@ -235,11 +235,12 @@ def is_valid_key_path(value: object) -> bool:
     ):
         return False
     if value.startswith(("~/", "~\\")):
-        # The rest stays inside the home folder: no second root, no drive and
-        # no `..`, `.` or empty part.
-        rest = value[2:]
-        return not PureWindowsPath(rest).drive and all(
-            part not in ("", ".", "..") for part in re.split(r"[\\/]", rest)
+        # The rest stays inside the home folder: no second root, no `..`, `.`
+        # or empty part, and no part Windows reads as a drive, where
+        # Path.joinpath would start again.
+        return all(
+            part not in ("", ".", "..") and not PureWindowsPath(part).drive
+            for part in re.split(r"[\\/]", value[2:])
         )
     # A root such as `/`, `C:\` or `\\server\share\` names no file, and a path
     # that ends in `..` names a folder.

@@ -11,6 +11,9 @@ Changes by release, newest first. Version numbers follow the policy in
   names a folder, like the roots that were already refused.
 - A key path that starts with `-` no longer loads. Before, `-:/name` did,
   because Windows path rules read `-:` as a drive.
+- A `~/` key with a part that starts like a Windows drive, such as
+  `~/.ssh/D:name`, no longer loads. Before, Windows expanded it to `D:name`,
+  outside the home folder.
 
 ## 0.4.1 - 2026-11-24
 
