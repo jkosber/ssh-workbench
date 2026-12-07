@@ -391,6 +391,7 @@ class MachineForm(WorkbenchModal[None]):
                 )
             yield FormMessage("", id="form-message", markup=False)
             with Horizontal(id="form-buttons"):
+                # Content, because Textual parses a plain-string label as markup.
                 yield Button(
                     Content("^s save"), id="form-save", variant="primary", compact=True
                 )
