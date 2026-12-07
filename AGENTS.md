@@ -8,7 +8,7 @@ When these rules and a task disagree, stop and ask Jadon.
 | --- | --- |
 | What to build | [Roadmap](docs/roadmap.md) |
 | Branches, commits, pull requests, approvals, releases | [Workflow](docs/workflow.md) |
-| Modules, boundaries and design decisions | [Architecture](docs/architecture.md) |
+| Modules, boundaries and design decisions | Architecture |
 | Checks and manual terminal fixtures | [Testing](docs/testing.md) |
 | What users see | [User guide](docs/guide.md) |
 | Setup, everyday commands, dependencies | [Contributing](CONTRIBUTING.md) |
@@ -27,7 +27,7 @@ When these rules and a task disagree, stop and ask Jadon.
 
 ## Safety boundaries
 
-Never break these. The [architecture](docs/architecture.md) explains each.
+Never break these. The architecture explains each.
 
 | Area | Rule |
 | --- | --- |

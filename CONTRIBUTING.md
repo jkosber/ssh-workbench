@@ -7,7 +7,7 @@ has been public since 2026-10-24; these notes are for anyone who joins.
 | --- | --- |
 | [Workflow](docs/workflow.md) | How a task goes from idea to release, and who approves what |
 | [Testing](docs/testing.md) | The automated checks and the manual terminal checks |
-| [Architecture](docs/architecture.md) | How the code is organized and its safety boundaries |
+| Architecture | How the code is organized and its safety boundaries |
 | [AGENTS.md](AGENTS.md) | The rules coding agents follow, which apply to people too |
 
 ## Set up once

@@ -39,7 +39,7 @@ finished portfolio case study or a homelab guide.
 | --- | --- |
 | Dated manual checks | [The validation log](validation.md) and [its archive](archive/validation-tasks-1-18.md) |
 | Changes, test results and CI runs | Pull requests on GitHub |
-| Design decisions | [Architecture](architecture.md) |
+| Design decisions | Architecture |
 | Usability observations Jadon approved, and questions he wants to explore | Obsidian until sanitized |
 
 Never invent reflections, test results or claims of experience. Beyond the

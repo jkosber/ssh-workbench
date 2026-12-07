@@ -112,7 +112,7 @@ task with several steps, a coding agent writes a short plan in `.local/plans/`
   [manual checks](testing.md#manual-checks-in-a-real-terminal), recorded in
   the [validation log](validation.md).
 - [ ] Docs updated where behavior changed: the [user guide](guide.md), the
-  README for anything on it, the [architecture](architecture.md) for
+  README for anything on it, the architecture for
   structure or boundaries, [AGENTS.md](../AGENTS.md) for rules.
 - [ ] A line under **Unreleased** in the [changelog](../CHANGELOG.md) for
   every change a user would notice.
@@ -231,7 +231,7 @@ A GitHub Release or a package upload happens only when Jadon asks for one.
 | Tasks and backlog | [docs/roadmap.md](roadmap.md) | When a task starts and when it finishes |
 | User-visible changes | [CHANGELOG.md](../CHANGELOG.md), under Unreleased | With each such change |
 | Hand-run evidence | [docs/validation.md](validation.md) | When a manual or real-target check runs |
-| How the code works | [docs/architecture.md](architecture.md) | When structure or boundaries change |
+| How the code works | docs/architecture.md | When structure or boundaries change |
 | User documentation | [README.md](../README.md), [docs/guide.md](guide.md) | When behavior changes |
 | Rules for coding agents | [AGENTS.md](../AGENTS.md) | When a rule changes |
 | Plans and scratch files | `.local/` (ignored by Git) | Any time |

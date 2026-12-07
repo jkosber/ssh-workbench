@@ -293,7 +293,7 @@ Arch Linux (Omarchy), uv 0.13.4 from the Arch package, Textual 8.2.8,
 | `uv sync --locked` on uv 0.13.4, with `.python-version` at 3.14.10 | The environment was recreated on the managed 3.14.10; before, it ran the system's 3.14.8. `ssl.OPENSSL_VERSION` is OpenSSL 3.5.9 |
 | `uv lock --check` on uv 0.13.4 and on 0.13.9 | Both accept the lockfile, which uv 0.13.4 wrote |
 | `uv build` on uv 0.13.4 with `uv_build>=0.13.9,<0.14.0` | Both artifacts built, with no warning about the backend's range |
-| Re-inspection | The 3.14.9 and 3.14.10 changelogs and the CPython `v3.14.8..v3.14.10` diff change no code that the earlier notes rely on; see [architecture](architecture.md#installed-source-and-local-runs) |
+| Re-inspection | The 3.14.9 and 3.14.10 changelogs and the CPython `v3.14.8..v3.14.10` diff change no code that the earlier notes rely on; see architecture |
 
 Then in a real terminal: Ghostty 1.4.0 at 80x24 (Hyprland 0.56.2, Wayland; the
 wrapper printed `TERM=xterm-ghostty size=80x24`), Python 3.14.10, at
