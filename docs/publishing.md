@@ -20,7 +20,6 @@ finished portfolio case study or a homelab guide.
   limitations.
 - [ ] Remove private paths, addresses, host aliases, account details and
   secrets.
-- [x] Choose a license: MIT, decided on 2026-10-20.
 - [ ] Jadon approves the exact content and destination.
 
 ## Homelab guide or helper
@@ -42,6 +41,4 @@ finished portfolio case study or a homelab guide.
 | Design decisions | Architecture |
 | Usability observations Jadon approved, and questions he wants to explore | Obsidian until sanitized |
 
-Never invent reflections, test results or claims of experience. Beyond the
-public repository, the project has no site, release automation or other
-publication.
+Never invent reflections, test results or claims of experience.
