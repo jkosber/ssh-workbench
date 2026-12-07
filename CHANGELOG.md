@@ -5,6 +5,11 @@ Changes by release, newest first. Version numbers follow the policy in
 
 ## Unreleased
 
+### Fixed
+
+- A key path that ends in `..`, such as `/..` or `C:\..`, no longer loads: it
+  names a folder, like the roots that were already refused.
+
 ## 0.4.1 - 2026-11-24
 
 One fix, for the form on a small terminal.

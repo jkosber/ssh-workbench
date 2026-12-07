@@ -427,7 +427,8 @@ whichever address is used. A key starting with `~/` or `~\` is expanded with
 only `~/`; the rules keep that rest inside the home folder: no second root or
 drive, and no `..`, `.` or empty part. Other keys pass unchanged, and a key
 that names only a root in either system's reading, such as `/`, `C:\`,
-`\\server\share\` or `//server/share` (a UNC root on Windows), is rejected.
+`\\server\share\` or `//server/share` (a UNC root on Windows), is rejected,
+as is one that ends in `..`, which names a folder.
 OpenSSH checks that the raw `-i` path exists before expanding `%` and `${}`
 codes, so the rules reject those characters rather than escaping them.
 Workbench never opens the key file.

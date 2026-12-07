@@ -239,13 +239,14 @@ def is_valid_key_path(value: object) -> bool:
         return not PureWindowsPath(rest).drive and all(
             part not in ("", ".", "..") for part in re.split(r"[\\/]", rest)
         )
-    # A root such as `/`, `C:\` or `\\server\share\` names no file.
+    # A root such as `/`, `C:\` or `\\server\share\` names no file, and a path
+    # that ends in `..` names a folder.
     paths = [
         path
         for path in (PureWindowsPath(value), PurePosixPath(value))
         if path.is_absolute()
     ]
-    return bool(paths) and all(path.name for path in paths)
+    return bool(paths) and all(path.name not in ("", "..") for path in paths)
 
 
 def _projects_as_machines(data: dict[str, object]) -> list[Machine]:
