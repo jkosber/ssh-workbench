@@ -118,10 +118,8 @@ The [user guide](docs/guide.md#keys) has the full list.
 | --- | --- | --- |
 | [User guide](docs/guide.md) | Users | The machine file, every feature, troubleshooting and privacy |
 | [Changelog](CHANGELOG.md) | Users | What changed in each release |
-| Contributing | Contributors | Setup, daily commands and project rules |
-| [Workflow](docs/workflow.md) | Contributors | How a task goes from idea to release |
-| [Testing](docs/testing.md) | Contributors | Automated checks and manual terminal checks |
-| Architecture | Contributors | How the code is organized and why |
+| [Workflow](docs/workflow.md) | Contributors | Finishing a task and releasing |
+| [Testing](docs/testing.md) | Contributors | Manual checks in a real terminal |
 | [Roadmap](docs/roadmap.md) | Everyone | What is next, the backlog and what is done |
 | [AGENTS.md](AGENTS.md) | Coding agents | Rules for AI coding agents |
 
