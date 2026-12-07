@@ -7,7 +7,7 @@ When these rules and a task disagree, stop and ask Jadon.
 | Need | Read |
 | --- | --- |
 | What to build next | [Roadmap](docs/roadmap.md) |
-| Finishing a task and releasing | [Workflow](docs/workflow.md) |
+| Starting and finishing a task, and releasing | [Workflow](docs/workflow.md) |
 | Manual checks in a real terminal | [Testing](docs/testing.md) |
 | Where manual evidence is recorded | [Validation](docs/validation.md) |
 | Publishing anything drawn from the repository | [Publishing](docs/publishing.md) |
