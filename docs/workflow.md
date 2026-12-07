@@ -107,7 +107,7 @@ task with several steps, a coding agent writes a short plan in `.local/plans/`
 
 ### Finish
 
-- [ ] The [checks](testing.md#automated-checks) pass locally.
+- [ ] The checks pass locally.
 - [ ] If the screen, terminal handoff or SSH changed: the matching
   [manual checks](testing.md#manual-checks-in-a-real-terminal), recorded in
   the [validation log](validation.md).

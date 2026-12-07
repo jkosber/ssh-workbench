@@ -19,7 +19,7 @@ When these rules and a task disagree, stop and ask Jadon.
 | --- | --- |
 | Start | Run `git status --short --branch` before editing and preserve unrelated work |
 | Python | Use uv and the project Python in `.python-version`; never change the global Python |
-| Gates | Run the six commands in [testing](docs/testing.md#automated-checks) and read their output before calling a change done; CI runs the same steps |
+| Gates | Run the six commands in testing and read their output before calling a change done; CI runs the same steps |
 | Scope | Implement only the requested task. Add a runtime dependency only when the current task needs it. Add no controls for deferred roadmap features |
 | Plans | Plans go in ignored `.local/plans/`, `superpowers:writing-plans` output included; never in `docs/superpowers/plans/` |
 | Docs | Update the docs a behavior or command change touches, a changelog line under Unreleased for user-visible changes, and observed manual evidence in [validation](docs/validation.md). Label proposals and untested claims |
