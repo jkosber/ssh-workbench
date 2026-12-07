@@ -21,6 +21,8 @@ Changes by release, newest first. Version numbers follow the policy in
 - The check for Workbench's `Include` line reads lines the same way. Before,
   a commented-out `Include` after one of those characters counted as present,
   and the line was never offered.
+- K on a POSIX target starts the key on a new line when `authorized_keys`
+  ends in a NUL byte. Before, the key was appended to that line.
 
 ## 0.4.1 - 2026-11-24
 

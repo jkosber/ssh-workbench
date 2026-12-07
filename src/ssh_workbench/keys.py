@@ -199,6 +199,10 @@ def posix_install_command(key: PublicKey) -> str:
     single quote and no `!` (tcsh history), and the key line needs no escaping
     inside double quotes. A copy on a comment line, as sshd reads them, does
     not count. `LC_ALL=C` keeps grep from dropping lines with non-UTF-8 bytes.
+    `wc -l` tells whether the last byte is a newline: the shell drops a NUL byte
+    from `$(tail -c 1)`, so a final NUL read as one. GNU grep takes a file with
+    a NUL byte for binary and prints no line, so there the key is appended
+    again.
     """
     script = (
         'umask 077 && mkdir -p "$HOME/.ssh" && f="$HOME/.ssh/authorized_keys"'
@@ -206,7 +210,7 @@ def posix_install_command(key: PublicKey) -> str:
         ' && if LC_ALL=C grep -v "^[[:space:]]*#" "$f"'
         f' | LC_ALL=C grep -qF "{key.blob}";'
         ' then echo "SSH Workbench: the key was already installed.";'
-        ' else { if [ -s "$f" ] && [ -n "$(tail -c 1 "$f")" ]; then echo; fi;'
+        ' else { if [ -s "$f" ] && [ $(tail -c 1 "$f" | wc -l) -eq 0 ]; then echo; fi;'
         f' echo "{key.line}"; }} >> "$f"'
         ' && echo "SSH Workbench: key installed."; fi'
     )
