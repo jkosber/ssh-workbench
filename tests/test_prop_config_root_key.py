@@ -6,7 +6,7 @@ Windows drive root, a UNC share root, in either separator) followed by file
 names, empty parts and `.` parts, the key is valid exactly when at least one
 system reads it as absolute and every system that does reads a file name after
 the root. The machine file and the edit form agree. `..` parts are left out
-here; see tests/test_open_config_root_dotdot.py. Fictional values only.
+here; see tests/test_prop_config_root_dot_dot.py. Fictional values only.
 """
 
 import ntpath
