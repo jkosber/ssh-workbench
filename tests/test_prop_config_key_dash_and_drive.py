@@ -1,12 +1,12 @@
 """Properties: a key path never starts with `-`, and a `~` key holds no drive part.
 
-docs/architecture.md promises that no value can start like an option and that
-the key rules keep the rest of a `~/` or `~\\` key inside the home folder: no
-second root or drive. `ntpath` reads any character before a colon as a drive,
-so `-:/id_x` counted as an absolute Windows path, and `Path.joinpath` starts
-again at a drive-qualified part further on, so `~/.ssh/D:id_x` expanded to
-`D:id_x` on Windows. The Windows home here is a PureWindowsPath, which joins
-as `Path.home()` does on Windows. Fictional values only.
+No value can start like an option, and the key rules keep the rest of a `~/`
+or `~\\` key inside the home folder: no second root or drive. `ntpath` reads
+any character before a colon as a drive, so `-:/id_x` counted as an absolute
+Windows path, and `Path.joinpath` starts again at a drive-qualified part
+further on, so `~/.ssh/D:id_x` expanded to `D:id_x` on Windows. The Windows
+home here is a PureWindowsPath, which joins as `Path.home()` does on Windows.
+Fictional values only.
 """
 
 from pathlib import Path, PureWindowsPath

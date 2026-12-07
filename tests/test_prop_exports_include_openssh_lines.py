@@ -1,6 +1,6 @@
 """Property: include_present ends a line only at a line feed, as OpenSSH does.
 
-The docs promise that a commented Include does not count. To OpenSSH,
+A commented Include does not count. To OpenSSH,
 `# note<c>Include ssh-workbench.config` is one comment for each separator
 below: `ssh -G -F` on such a fictional file never read the included file
 (OpenSSH 10.6p2). str.splitlines breaks there, so include_present saw an

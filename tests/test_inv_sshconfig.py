@@ -21,7 +21,7 @@ from ssh_workbench.sshconfig import host_names
 # so these tests keep the others out of a line; what the others do is in
 # test_prop_sshconfig_openssh_lines.py.
 LINE_BREAKS = "\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"
-# The never-opened Include names, as docs/architecture.md lists them.
+# The never-opened Include names, as the sshconfig docstring describes them.
 KEY_NAMES = (
     "id_*",
     "*.pub",

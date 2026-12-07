@@ -1,4 +1,4 @@
-"""scripts/check_commits.py: the commit rules of docs/workflow.md.
+"""scripts/check_commits.py: the repository's commit rules.
 
 The rule functions take subjects, messages and file lists, so the seeded
 violations need no Git. One test applies the script to this branch's own

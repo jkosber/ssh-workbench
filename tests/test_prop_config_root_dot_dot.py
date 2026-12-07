@@ -1,10 +1,10 @@
 """Property: a key path that ends in `..` never loads.
 
-docs/architecture.md says a key that names only a root in either system's
-reading is rejected. A `..` part directly after a root stays at that root on
-both systems (`/..` is `/`, and `C:\\..` is `C:\\`), so a value made only of a
-root and `..`, `.` or empty parts names only that root. The rule looked at the
-last part's name, and `..` is a non-empty name. Fictional values only.
+A key that names only a root in either system's reading is rejected. A `..`
+part directly after a root stays at that root on both systems (`/..` is `/`,
+and `C:\\..` is `C:\\`), so a value made only of a root and `..`, `.` or empty
+parts names only that root. The rule looked at the last part's name, and `..`
+is a non-empty name. Fictional values only.
 """
 
 import ntpath

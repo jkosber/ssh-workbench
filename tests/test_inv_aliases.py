@@ -188,8 +188,7 @@ def _valid(memory: AliasMemory) -> AliasMemory:
     )
 
 
-# The rename review against its documented rule (docs/architecture.md, Rename
-# detection), written independently of the code.
+# The rename review against its rule, written independently of the code.
 RECORD = AliasRecord("192.0.2.10", "dev", 22)
 OTHER = AliasRecord("192.0.2.20", "ops", 2222)
 TARGETS = st.sampled_from(

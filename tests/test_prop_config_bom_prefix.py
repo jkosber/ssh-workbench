@@ -3,8 +3,7 @@
 Windows PowerShell 5.1 and some editors prefix UTF-8 text with U+FEFF. For any
 text that does not itself start with the mark, a machine file holding the mark
 and then that text loads exactly as the file without the mark: the same
-machines, or the same error message. Only one leading mark is dropped, as
-documented. The text
+machines, or the same error message. Only one leading mark is dropped. The text
 ranges over valid schema 1 and schema 2 files, with either line ending, and
 arbitrary text. Fictional values only.
 """

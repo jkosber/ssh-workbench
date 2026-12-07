@@ -219,7 +219,7 @@ def documents(draw: st.DrawFn) -> str:
 
 
 def expected_arguments(machine: Machine, address: str) -> list[str]:
-    """The argument template docs/architecture.md gives for a direct machine."""
+    """The argument list for a direct machine, written apart from ssh.py."""
     arguments = ["-o", f"HostKeyAlias={machine.id}"]
     if machine.user is not None:
         arguments += ["-l", machine.user]
