@@ -49,6 +49,12 @@ def test_a_root_reached_through_dot_dot_is_not_a_key_path(key: str) -> None:
         assert is_valid_key_path(key) is False
 
 
+def test_a_path_that_ends_in_dot_dot_after_folders_is_not_a_key_path() -> None:
+    # It names a folder wherever it leads; `..` inside a path is still allowed.
+    keys = ("/home/dev/.ssh/..", "/home/dev/.ssh/../", "/home/dev/../id_x")
+    assert [is_valid_key_path(key) for key in keys] == [False, False, True]
+
+
 def test_the_shrunk_examples_are_not_key_paths() -> None:
     assert [is_valid_key_path(key) for key in ("/..", "/../", "C:\\..")] == [
         False,
