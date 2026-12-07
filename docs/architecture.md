@@ -213,7 +213,7 @@ format. Policy choices:
 | Either `alias` or `addresses`; `user`, `port` and `key` only with `addresses` | An alias's SSH config already decides those values; mixing them would hide which one SSH uses |
 | `user` and addresses never start with `-` and contain no whitespace, controls or `@`; addresses are hostnames, IPv4 or IPv6 without a `%` zone; digits-and-dots values must be valid IPv4 | Each value stays one SSH argument and cannot become an option or a second destination |
 | Accept either platform's absolute key path, or `~/` and `~\` | A machine file in a synced folder can serve Windows and Linux. A key without `~` is the running system's absolute path: on the other system K refuses it ("This machine's key is a path for another system; nothing was installed.") while C still passes it to SSH as given, so a machine file used from both systems should name its keys with `~/` |
-| Reject `"`, `%`, `${`, controls and `.pub` in key paths | OpenSSH would expand `%` and `${}` after checking the raw path; a `.pub` file is never a private key |
+| Reject `"`, `%`, `${`, controls, a leading `-` and `.pub` in key paths | OpenSSH would expand `%` and `${}` after checking the raw path; a `.pub` file is never a private key; a leading `-` could read as an option |
 | Unique link names within a machine; URLs keep the 0.1.0 rule | Names identify picker entries; the browser boundary rechecks the same URL rule |
 | Validate HTTP/HTTPS scheme, host presence, credentials and port syntax and range | `urlsplit` separates components but is not a full URL validator |
 | Reject raw whitespace, controls and backslashes before URL parsing | Parsers can discard controls and browsers can normalize backslashes; rejecting them avoids ambiguous input |

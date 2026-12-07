@@ -9,6 +9,8 @@ Changes by release, newest first. Version numbers follow the policy in
 
 - A key path that ends in `..`, such as `/..` or `C:\..`, no longer loads: it
   names a folder, like the roots that were already refused.
+- A key path that starts with `-` no longer loads. Before, `-:/name` did,
+  because Windows path rules read `-:` as a drive.
 
 ## 0.4.1 - 2026-11-24
 

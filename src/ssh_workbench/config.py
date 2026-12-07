@@ -230,6 +230,8 @@ def is_valid_key_path(value: object) -> bool:
         or not value.isprintable()
         or any(text in value for text in ('"', "%", "${"))
         or value.lower().endswith(".pub")
+        # ntpath reads any character before a colon as a drive, `-:` included.
+        or value.startswith("-")
     ):
         return False
     if value.startswith(("~/", "~\\")):
