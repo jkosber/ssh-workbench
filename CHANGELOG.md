@@ -39,6 +39,9 @@ Changes by release, newest first. Version numbers follow the policy in
 - A machine-list highlight that reaches Workbench after its screens are
   closed, as it quits, is ignored. Before, it ended Workbench with a
   traceback.
+- In K's key picker, Enter starts with the key and the target system that the
+  keys typed just before it reached. Before, when the keys arrived together,
+  Enter started with the key and the system chosen before them.
 
 ## 0.4.1 - 2026-11-24
 
