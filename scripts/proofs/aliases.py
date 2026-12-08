@@ -82,26 +82,35 @@ def check_state_path_confined() -> None:
     )
 
 
-def check_state_path_injective() -> None:
-    seen: dict[str, str] = {}
-    clash = None
+def check_shared_state_path_reads_as_none() -> None:
+    """Two computers may share a state file name (an empty platform.node() and
+    "computer", or names that differ only in replaced characters). What one
+    reads from the file the other wrote is no state, and its own write reads
+    back."""
+    memory = AliasMemory(
+        ("old-host",),
+        {"old-host": AliasRecord("192.0.2.10", "dev", 22)},
+        {"gone-host": ("old-host",)},
+    )
+    sharing: dict[str, list[str]] = {}
     for computer in itertools.chain(["computer"], strings(ALPHABET, 2)):
-        name = state_path(MACHINE, computer).name
-        if name in seen and seen[name] != computer:
-            clash = (seen[name], computer)
-            break
-        seen[name] = computer
-    if clash is None:
-        results.append(("BOUNDED", "state_path_injective", "strings <= 2"))
-    else:
-        results.append(
-            (
-                "REFUTED",
-                "state_path_injective",
-                f"computers {clash[0]!r} and {clash[1]!r} share"
-                f" {state_path(MACHINE, clash[0]).name}",
-            )
+        sharing.setdefault(state_path(MACHINE, computer).name, []).append(computer)
+    groups = [group for group in sharing.values() if len(group) > 1]
+    pairs = [(w, r) for group in groups for w in group for r in group if w != r]
+    holds = all(
+        parse_state(format_state(memory, writer), reader) is None
+        and parse_state(format_state(memory, reader), reader) == memory
+        for writer, reader in pairs
+    )
+    results.append(
+        (
+            "BOUNDED" if holds else "REFUTED",
+            "shared_state_path_reads_as_none",
+            f"every ordered pair of computers that share a state file name among"
+            f' "computer" and every string of length <= 2 over {len(ALPHABET)}'
+            f" characters ({len(groups)} shared names, {len(pairs)} pairs)",
         )
+    )
 
 
 def check_computer_isolation() -> None:
@@ -296,7 +305,7 @@ def check_remember_and_forget() -> None:
 
 def main() -> int:
     check_state_path_confined()
-    check_state_path_injective()
+    check_shared_state_path_reads_as_none()
     check_computer_isolation()
     check_remember_and_forget()
     check_review()
