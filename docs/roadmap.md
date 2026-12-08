@@ -106,6 +106,7 @@ request for later ones. Each needs its own task before work starts.
 | pytest-asyncio warns on every run that `asyncio_default_fixture_loop_scope` is unset and that a later version will default it to function scope; the suite's one async fixture, `no_app_connections`, has function scope, so setting the option should only end the warning (not tried) | [#53](https://github.com/jkosber/ssh-workbench/pull/53) |
 | `test_initial_selection_order_and_keyboard_details` fails at times with `TEXTUAL_FPS=30`, on `main` too: after Up or Down the details' `links` row is still empty when the test reads it. The only failure in a full run at that rate once the footer waits were in | [#58](https://github.com/jkosber/ssh-workbench/pull/58) |
 | setup-uv v10.4.0 adds a `require-checksums` input, which CI leaves at `false`; a proposal is to set it to `true`, so that a uv pin newer than the action's bundled checksums fails the job instead of installing without a checksum check (not tried) | [#53](https://github.com/jkosber/ssh-workbench/pull/53) |
+| The Windows `checks` job took 889 s of its 1,200 s limit on the last run of this pull request, after about 710 s on the two before; the suite grew from about 1,500 tests to 2,064. pytest-xdist would shorten the gate and CI (not tried) | [#61](https://github.com/jkosber/ssh-workbench/pull/61) |
 
 ## Done
 
@@ -176,6 +177,7 @@ in the pull request description.
 | - | The form scrolls to the focused field again once an error row is laid out; look tests wait until the footer has its keys | [#58](https://github.com/jkosber/ssh-workbench/pull/58) | 0.4.1 |
 | - | CI's checks job gets 20 minutes; the Windows job ran 7.5 to 9.6 minutes against 10 and was cancelled once at the limit | [#59](https://github.com/jkosber/ssh-workbench/pull/59) | 0.4.1 |
 | - | Release 0.4.1 | [#60](https://github.com/jkosber/ssh-workbench/pull/60) | 0.4.1 |
+| - | Agent instructions audited: every rule a test can check is a test (`tests/test_tooling_*.py`, `scripts/check_commits.py` and a CI job for the commit rules), `AGENTS.md` is a short root file with a routing table, each past fix has a property test and each module its invariants, and the sixteen bugs these found are fixed | [#61](https://github.com/jkosber/ssh-workbench/pull/61) | Unreleased |
 
 ## Deferred ideas
 
