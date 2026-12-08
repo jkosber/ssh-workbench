@@ -282,14 +282,20 @@ def test_dispatch_uses_only_startfile_or_gio_in_every_environment(
 
 # 4 ---------------------------------------------------------------------------
 
-ENTRY_KINDS = (
-    "abs-gio",
-    "abs-none",
-    "abs-not-executable",
-    "abs-gio-folder",
-    "dot",
-    "empty",
-    "rel-gio",
+# os.access ignores X_OK on Windows, where every file is executable, so a gio
+# that is not executable can only be built on POSIX.
+ENTRY_KINDS = tuple(
+    kind
+    for kind in (
+        "abs-gio",
+        "abs-none",
+        "abs-not-executable",
+        "abs-gio-folder",
+        "dot",
+        "empty",
+        "rel-gio",
+    )
+    if os.name == "posix" or kind != "abs-not-executable"
 )
 
 
@@ -297,7 +303,8 @@ def test_gio_is_the_first_absolute_path_entry_that_holds_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Exhaustive over every PATH of 0 to 3 entries drawn from seven entry
-    kinds (400 PATHs), with an executable gio in the working folder."""
+    kinds (400 PATHs; six and 259 on Windows), with an executable gio in the
+    working folder."""
     executable(tmp_path / "gio")
     entries: dict[tuple[str, int], str] = {}
     for kind, position in product(ENTRY_KINDS, range(3)):
@@ -340,7 +347,7 @@ def test_gio_is_the_first_absolute_path_entry_that_holds_one(
                 assert calls == [("subprocess.run", (argv,), DEVNULL_RUN)], kinds
                 assert result is LinkResult.ACCEPTED
             checked += 1
-    assert checked == 400
+    assert checked == (400 if os.name == "posix" else 259)
 
 
 # 5 and 6 ---------------------------------------------------------------------
@@ -368,6 +375,9 @@ HELP_ENCODINGS = ("utf-8", "cp1252", "ascii", "latin-1", "cp437", "cp850")
 path_text = st.text(
     st.characters(exclude_categories=("Cs",), exclude_characters="\x00"), max_size=24
 )
+# Makes any path text absolute on the running system: a path that starts with
+# "/" has no drive on Windows, and the app ignores a relative XDG_CONFIG_HOME.
+ABSOLUTE_START = "/" if os.name == "posix" else "C:\\"
 
 
 def visible(text: str, encoding: str) -> str:
@@ -401,8 +411,8 @@ def test_help_shows_the_default_path_verbatim_on_its_own_line(
     stdout = io.TextIOWrapper(raw, encoding=encoding, errors="strict", newline="\n")
     with pytest.MonkeyPatch.context() as patch, plain_terminal(patch, columns):
         patch.setattr(cli_module.sys, "platform", "linux")
-        patch.setenv("XDG_CONFIG_HOME", "/" + root)
-        expected = Path("/" + root) / "ssh-workbench" / "machines.toml"
+        patch.setenv("XDG_CONFIG_HOME", ABSOLUTE_START + root)
+        expected = Path(ABSOLUTE_START + root) / "ssh-workbench" / "machines.toml"
         with contextlib.redirect_stdout(stdout), pytest.raises(SystemExit) as raised:
             cli_module.main(["--help"])
         stdout.flush()
@@ -653,7 +663,10 @@ env_value = st.one_of(
         st.characters(exclude_categories=("Cs",), exclude_characters="\x00"),
         max_size=12,
     ),
-    st.sampled_from(["/fictional/config", "relative", "./x", "~/x", "/"]),
+    # Each system reads one of the two fictional folders as absolute.
+    st.sampled_from(
+        ["/fictional/config", "C:\\fictional\\config", "relative", "./x", "~/x", "/"]
+    ),
 )
 
 
@@ -661,7 +674,7 @@ env_value = st.one_of(
     platform=st.sampled_from(["win32", "linux", "darwin"]),
     appdata=env_value,
     xdg=env_value,
-    home=st.sampled_from(["/fictional/home", None]),
+    home=st.sampled_from(["/fictional/home", "C:\\fictional\\home", None]),
 )
 def test_default_path_is_absolute_and_ends_in_the_machine_file(
     platform: str, appdata: str | None, xdg: str | None, home: str | None
@@ -684,7 +697,7 @@ def test_default_path_is_absolute_and_ends_in_the_machine_file(
     chosen = appdata if platform == "win32" else xdg
     if chosen is not None and Path(chosen).is_absolute():
         assert result == Path(chosen) / "ssh-workbench" / "machines.toml"
-    elif platform != "win32" and home is not None:
+    elif platform != "win32" and home is not None and Path(home).is_absolute():
         assert result == Path(home) / ".config" / "ssh-workbench" / "machines.toml"
     else:
         assert result is None
