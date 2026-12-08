@@ -22,9 +22,10 @@ from ssh_workbench import status
 from ssh_workbench.status import AliasTarget, resolve_alias
 
 REAL_RUN = subprocess.run
-# How long the Match exec stand-in holds stderr unless released first; only a
-# pre-fix run waits this long.
-HOLD_SECONDS = 1.5
+# The Match exec stand-in holds stderr until the test releases it, so no check
+# depends on how long anything takes. This cap is only a safety net for a run
+# that never releases it; it is longer than resolve_alias's own 10 s timeout.
+HOLD_SECONDS = 60
 
 # Stands in for ssh -G: writes the drawn stderr, starts a Match exec child
 # with ssh's stdin and stdout pointed at the null device and stderr inherited,
@@ -46,8 +47,8 @@ sys.stdout.buffer.write(payload["stdout"].encode("utf-8"))
 sys.stdout.flush()
 """
 
-# Holds the inherited stderr until the test releases it or HOLD_SECONDS pass,
-# then records which came first.
+# Holds the inherited stderr until the test releases it, or until the safety
+# cap of HOLD_SECONDS passes, then records which came first.
 HOLD = """
 import sys, time
 from pathlib import Path
