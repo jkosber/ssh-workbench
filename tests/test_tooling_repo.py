@@ -74,6 +74,9 @@ def project_version() -> str:
 
 HOME_PATH = re.compile(
     r"(?<![\w.-])/(?:home|Users)/(?P<posix>[\w.-]+)"
+    # A home folder under another folder, such as /var/home/<name>: a path
+    # that starts after neither a word nor a URL's ":" or "/".
+    r"|(?<![\w.:/-])(?:/[\w.-]+)+/(?:home|Users)/(?P<nested>[\w.-]+)"
     r"|\b[A-Za-z]:[\\/]+(?i:users)[\\/]+(?P<windows>[\w.-]+)"
 )
 # The fictional account names fixtures and docs use today.
@@ -98,7 +101,11 @@ def home_path_violations(texts: dict[str, str]) -> list[str]:
     for file, text in texts.items():
         for number, line in enumerate(text.splitlines(), 1):
             for match in HOME_PATH.finditer(line):
-                name = match.group("posix") or match.group("windows")
+                name = (
+                    match.group("posix")
+                    or match.group("nested")
+                    or match.group("windows")
+                )
                 if name not in FICTIONAL_HOMES:
                     found.append(f"{file}:{number}: {match.group()}")
     return found
@@ -122,6 +129,20 @@ def test_home_path_rule_reports_each_form() -> None:
     found = home_path_violations(texts)
     assert [item.split(":", 2)[1] for item in found] == ["1", "2", "3", "4", "5", "6"]
     assert all("jane" in item for item in found)
+
+
+def test_home_path_rule_reports_a_home_under_another_folder() -> None:
+    # Built from parts, so this file holds no home path itself.
+    paths = [
+        "/" + "var/home/jane/.ssh/config",
+        "see /" + "System/Volumes/Data/Users/jane/x",
+        "/" + "var/home/dev/x",
+        "https://example.com/var/home/jane/",
+    ]
+    assert home_path_violations({"docs/x.md": "\n".join(paths)}) == [
+        "docs/x.md:1: /" + "var/home/jane",
+        "docs/x.md:2: /" + "System/Volumes/Data/Users/jane",
+    ]
 
 
 def test_home_path_rule_accepts_fictional_names_and_urls() -> None:
