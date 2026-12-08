@@ -269,9 +269,9 @@ def check_wrap_url_cells() -> None:
     report(
         "BOUNDED",
         name,
-        f"all {count} (text, width): alphabet {CELL_ALPHABET!r}, length <= 5, "
+        f"all {count} (text, width): alphabet {ascii(CELL_ALPHABET)}, length <= 5, "
         f"width 1..8, cells adding up; {len(left_out)} texts left out, the "
-        f"shortest {min(left_out, key=len)!r}",
+        f"shortest {ascii(min(left_out, key=len))}",
     )
 
 
