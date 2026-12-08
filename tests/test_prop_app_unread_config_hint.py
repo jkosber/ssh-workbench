@@ -75,7 +75,12 @@ class Native:
         return 0
 
 
-@settings(max_examples=25)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=25 if GATE else settings.default.max_examples)
 @given(
     alias=names,
     machine_id=names,

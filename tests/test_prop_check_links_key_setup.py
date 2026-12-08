@@ -164,8 +164,13 @@ def run_k(
     return result, options, seen, recorders
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(
     index=st.integers(min_value=0, max_value=MACHINE_COUNT - 1),
     key_files=KEY_FILES,

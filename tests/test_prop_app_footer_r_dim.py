@@ -161,10 +161,13 @@ STEPS = st.lists(
 )
 
 
-# One example keeps the suite fast. To hunt, remove max_examples here and run
-# with --hypothesis-profile=explore.
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 # The fixed end presses R once every answer is in, whatever came before.
-@settings(max_examples=1)
+@settings(max_examples=1 if GATE else settings.default.max_examples)
 @given(count=st.integers(1, 2), with_direct=st.booleans(), steps=STEPS)
 async def test_the_footer_dims_r_exactly_while_r_is_refused(
     count: int, with_direct: bool, steps: list[tuple[str, int]]

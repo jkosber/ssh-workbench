@@ -151,8 +151,13 @@ def run_check(
     return None, children
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=30)
+@settings(max_examples=30 if GATE else settings.default.max_examples)
 @given(check=st.sampled_from(CHECKS), stderr=st.text(min_size=1))
 def test_a_child_that_exits_0_and_writes_to_stderr_fails_its_check_with_that_stderr(
     check: tuple[tuple[str, ...], str], stderr: str
@@ -169,7 +174,7 @@ def test_a_child_that_exits_0_and_writes_to_stderr_fails_its_check_with_that_std
 
 
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=30)
+@settings(max_examples=30 if GATE else settings.default.max_examples)
 @given(check=st.sampled_from(CHECKS), status=FAILED_STATUSES, stderr=st.text())
 def test_a_child_that_exits_non_zero_fails_its_check_with_its_status_and_stderr(
     check: tuple[tuple[str, ...], str], status: int, stderr: str

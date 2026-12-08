@@ -17,6 +17,11 @@ MACHINES = tuple(
 )
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 async def test_only_the_checking_spinner_moves() -> None:
     # No checker: no round runs, so only this test sets the symbols' states.
     app = SSHWorkbenchApp(MACHINES)
@@ -25,7 +30,7 @@ async def test_only_the_checking_spinner_moves() -> None:
         widgets = list(app.query(StatusSymbol))
         assert len(widgets) == len(MACHINES)
 
-        @settings(max_examples=30)
+        @settings(max_examples=30 if GATE else settings.default.max_examples)
         @given(
             st.lists(
                 st.sampled_from(list(State)),

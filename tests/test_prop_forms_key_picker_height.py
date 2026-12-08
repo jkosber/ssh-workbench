@@ -55,7 +55,12 @@ def scrolls(screen: KeySetup) -> bool:
     return any(part.max_scroll_y > 0 for part in (box, *box.query("#key-body")))
 
 
-@settings(max_examples=4)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=4 if GATE else settings.default.max_examples)
 @given(
     choices=CHOICES,
     unlisted=TEXTS,

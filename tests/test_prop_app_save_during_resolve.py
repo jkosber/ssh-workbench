@@ -283,19 +283,24 @@ async def drive(setup, data, phase: str) -> None:
                 assert alias in saved.records, (alias, saved)
 
 
-@settings(max_examples=3)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=3 if GATE else settings.default.max_examples)
 @given(setups().filter(lambda setup: any(m.alias for m in setup[0])), st.data())
 async def test_a_save_during_the_review_keeps_it(setup, data) -> None:
     await drive(setup, data, "review")
 
 
-@settings(max_examples=3)
+@settings(max_examples=3 if GATE else settings.default.max_examples)
 @given(setups().filter(checked_aliases), st.data())
 async def test_a_save_during_ssh_g_keeps_its_answer(setup, data) -> None:
     await drive(setup, data, "ssh-g")
 
 
-@settings(max_examples=3)
+@settings(max_examples=3 if GATE else settings.default.max_examples)
 @given(setups().filter(missing_at_start), st.data())
 async def test_a_missing_alias_kept_during_r_stays_kept(setup, data) -> None:
     await drive(setup, data, "kept")

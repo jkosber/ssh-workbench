@@ -159,10 +159,13 @@ R_STEPS = st.lists(
 )
 
 
-# One example each keeps the suite fast. To hunt, remove max_examples and run
-# with --hypothesis-profile=explore. The fixed end of each test repeats the
-# step right after a round starts.
-@settings(max_examples=1)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+# The fixed end of each test repeats the step right after a round starts.
+@settings(max_examples=1 if GATE else settings.default.max_examples)
 @given(count=st.integers(1, 3), steps=TIMER_STEPS)
 async def test_a_timer_round_never_overlaps_a_port_check_still_running(
     count: int, steps: list[tuple[str, int]]
@@ -203,7 +206,7 @@ async def test_a_timer_round_never_overlaps_a_port_check_still_running(
             gate.open()
 
 
-@settings(max_examples=1)
+@settings(max_examples=1 if GATE else settings.default.max_examples)
 @given(count=st.integers(1, 2), with_direct=st.booleans(), steps=R_STEPS)
 async def test_r_never_starts_ssh_g_beside_an_earlier_one(
     count: int, with_direct: bool, steps: list[tuple[str, int]]

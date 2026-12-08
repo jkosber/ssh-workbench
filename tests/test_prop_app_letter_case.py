@@ -44,7 +44,12 @@ def actions(cls: type, key: str) -> set[str]:
     }
 
 
-@settings(max_examples=200)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=200 if GATE else settings.default.max_examples)
 @given(
     cls=st.sampled_from(bound_classes()),
     letter=st.sampled_from(string.ascii_lowercase),
@@ -130,7 +135,7 @@ STEPS = st.tuples(st.sampled_from(sorted(MAIN)), st.booleans(), st.booleans())
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("no_external_actions", "no_app_connections")
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(
     steps=st.lists(STEPS, min_size=1, max_size=2),
     quit_lower=st.one_of(st.none(), st.booleans()),

@@ -147,7 +147,12 @@ def edits(draw: st.DrawFn) -> tuple[str, str, str]:
     return field, value, focus
 
 
-@settings(max_examples=2)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(edit=edits(), size=SMALL_FIRST)
 async def test_a_late_error_layout_keeps_the_focused_field_in_view(
     edit: tuple[str, str, str], size: tuple[int, int]

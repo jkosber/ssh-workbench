@@ -136,7 +136,12 @@ def key_forms(draw: st.DrawFn) -> tuple[str, list[str]]:
     return draw(native_keys())
 
 
-@settings(max_examples=50)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=50 if GATE else settings.default.max_examples)
 @given(key_forms())
 async def test_a_machine_key_is_offered_only_when_absolute_here_or_under_home(
     drawn: tuple[str, list[str]],
@@ -194,7 +199,7 @@ FOREIGN_FORMS = (
 )
 
 
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(st.sampled_from(FOREIGN_FORMS))
 async def test_k_on_a_key_for_the_other_system_hands_nothing_off(key: str) -> None:
     assert is_valid_key_path(key)

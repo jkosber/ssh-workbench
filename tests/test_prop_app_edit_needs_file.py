@@ -61,9 +61,12 @@ def file_actions_dimmed(app: SSHWorkbenchApp) -> bool:
     )
 
 
-# One example keeps the suite fast. To hunt, remove max_examples here and run
-# with --hypothesis-profile=explore.
-@settings(max_examples=1)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=1 if GATE else settings.default.max_examples)
 @given(machines=MACHINE_LISTS, start=st.integers(0, 3), keys=KEYS)
 async def test_without_a_file_location_add_edit_and_delete_never_open(
     machines: tuple[Machine, ...], start: int, keys: list[str]

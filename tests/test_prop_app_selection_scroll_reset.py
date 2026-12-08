@@ -44,7 +44,12 @@ moves = st.lists(
 )
 
 
-@settings(max_examples=3)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=3 if GATE else settings.default.max_examples)
 @given(
     links=st.lists(machine_links, min_size=2, max_size=4),
     size=st.sampled_from([(80, 24), (60, 20), (100, 30)]),

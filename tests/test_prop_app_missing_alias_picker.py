@@ -168,7 +168,12 @@ def scenarios(draw: st.DrawFn) -> tuple[list[bool], int, str]:
     return kept, selected, draw(st.sampled_from(ORDERS))
 
 
-@settings(max_examples=3)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=3 if GATE else settings.default.max_examples)
 @given(scenarios())
 async def test_k_during_the_review_opens_a_picker_only_for_a_kept_alias(
     scenario: tuple[list[bool], int, str],

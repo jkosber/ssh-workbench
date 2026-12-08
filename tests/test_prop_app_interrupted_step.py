@@ -138,7 +138,12 @@ def connection_status(app: SSHWorkbenchApp) -> str:
 round_ = st.tuples(st.sampled_from([2, 0, 1]), st.booleans(), interruptions)
 
 
-@settings(max_examples=3)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=3 if GATE else settings.default.max_examples)
 @given(rounds=st.lists(round_, min_size=1, max_size=3))
 async def test_the_result_names_the_step_ctrl_c_interrupted(
     rounds: list[tuple[int, bool, tuple[str, str, int]]],

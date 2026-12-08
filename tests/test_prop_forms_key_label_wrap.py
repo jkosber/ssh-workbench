@@ -60,7 +60,12 @@ def drawn(options: OptionList) -> str:
     return "".join(rows).replace(" ", "").replace("▌", "")
 
 
-@settings(max_examples=3)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=3 if GATE else settings.default.max_examples)
 @given(
     first=FIRST,
     others=st.lists(OTHER, max_size=3),

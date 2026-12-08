@@ -130,9 +130,12 @@ STATUSES = st.fixed_dictionaries(
 )
 
 
-# One example of three runs keeps the suite fast. To hunt, remove max_examples
-# here and run with --hypothesis-profile=explore.
-@settings(max_examples=1)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=1 if GATE else settings.default.max_examples)
 @given(
     moments=st.sampled_from(OTHERS).flatmap(
         lambda other: st.permutations((*HANDOVERS, other))

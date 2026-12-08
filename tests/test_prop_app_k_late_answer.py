@@ -79,8 +79,13 @@ def result_text(app: SSHWorkbenchApp) -> str:
     return app.query_one("#connection-status", ResultSlot).message
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.asyncio
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(steps=STEPS)
 async def test_k_answer_opens_the_picker_only_while_k_still_waits(
     steps: list[str],

@@ -60,8 +60,13 @@ def laid_out(app: SSHWorkbenchApp, width: int, height: int) -> bool:
     )
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.asyncio
-@settings(max_examples=3)
+@settings(max_examples=3 if GATE else settings.default.max_examples)
 @given(
     width=st.integers(60, 200),
     height=st.integers(16, 60),

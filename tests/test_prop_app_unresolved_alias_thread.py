@@ -42,7 +42,12 @@ answers = st.dictionaries(
 )
 
 
-@settings(max_examples=50)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=50 if GATE else settings.default.max_examples)
 @given(machines, answers)
 def test_an_unresolved_alias_starts_no_thread(machines, targets) -> None:
     started: list[str] = []

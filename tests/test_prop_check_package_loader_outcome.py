@@ -137,8 +137,13 @@ def run_check(loader: Outcome) -> tuple[BaseException | None, list[tuple[str, ..
     return None, children
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=25)
+@settings(max_examples=25 if GATE else settings.default.max_examples)
 @given(stdout=st.text(), stderr=st.text())
 def test_a_loader_child_that_exits_0_fails_the_check_exactly_when_it_writes_to_stderr(
     stdout: str, stderr: str
@@ -161,7 +166,7 @@ def test_a_loader_child_that_exits_0_fails_the_check_exactly_when_it_writes_to_s
 
 
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=25)
+@settings(max_examples=25 if GATE else settings.default.max_examples)
 @given(
     status=STATUSES.filter(lambda status: status != 0),
     stdout=st.text(),
@@ -181,7 +186,7 @@ def test_a_loader_child_that_exits_non_zero_ends_the_check_with_its_message(
 
 
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=25)
+@settings(max_examples=25 if GATE else settings.default.max_examples)
 @given(
     status=STATUSES.filter(lambda status: status != 0),
     stdout=st.text(),

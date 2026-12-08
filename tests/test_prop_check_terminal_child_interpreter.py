@@ -41,7 +41,12 @@ def environment(interpreter: str) -> tuple[int, str]:
     return result.returncode, result.stdout
 
 
-@settings(max_examples=40)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=40 if GATE else settings.default.max_examples)
 @given(
     alias=st.sampled_from(CHILD_ALIASES),
     status=st.integers(min_value=-255, max_value=255),

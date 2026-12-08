@@ -18,7 +18,12 @@ users = st.one_of(st.none(), st.from_regex(r"[a-z][a-z0-9_-]{0,15}", fullmatch=T
 ports = st.one_of(st.none(), st.integers(1, 65535))
 
 
-@settings(max_examples=50)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=50 if GATE else settings.default.max_examples)
 @given(user=users, address=addresses, port=ports, width=st.integers(0, 80))
 def test_no_width_is_no_height(
     user: str | None, address: str, port: int | None, width: int

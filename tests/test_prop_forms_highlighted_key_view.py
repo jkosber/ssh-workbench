@@ -72,7 +72,12 @@ def marker_rows(options: OptionList) -> list[int]:
     ]
 
 
-@settings(max_examples=2)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(
     choices=CHOICES,
     warning=st.one_of(st.none(), texts(200)),

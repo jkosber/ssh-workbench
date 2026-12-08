@@ -63,8 +63,13 @@ def direct_machines(draw: st.DrawFn) -> tuple[Machine, ...]:
     )
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.asyncio
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(
     machines=direct_machines(),
     open_hosts=st.frozensets(st.sampled_from(ADDRESSES)),

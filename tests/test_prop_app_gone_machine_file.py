@@ -77,8 +77,13 @@ async def settled(app: SSHWorkbenchApp, pilot, threads: list[threading.Thread]) 
     await wait_for(pilot, lambda: handled)
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.asyncio
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(
     answers=st.lists(st.sampled_from([TARGET, None]), min_size=1, max_size=3),
     removal=st.sampled_from(["delete", "folder"]),

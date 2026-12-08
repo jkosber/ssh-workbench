@@ -80,8 +80,13 @@ def broken(folder: Path, skip: Path | None = None) -> list[str]:
     raise RuntimeError("fictional failure")
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.asyncio
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(
     aliases=st.lists(st.sampled_from(ALIASES), min_size=1, max_size=3),
     listed=st.sets(st.sampled_from(ALIASES), min_size=1),

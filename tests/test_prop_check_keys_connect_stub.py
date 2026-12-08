@@ -73,8 +73,13 @@ def connection_status(app: SSHWorkbenchApp) -> str:
     return message if isinstance(message, str) else str(slot.content)
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=3)
+@settings(max_examples=3 if GATE else settings.default.max_examples)
 @given(listed=machines(), keys=KEYS)
 def test_c_in_the_key_check_never_reaches_native_ssh(
     listed: tuple[Machine, ...], keys: list[str]

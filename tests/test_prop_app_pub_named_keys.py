@@ -36,7 +36,12 @@ def layouts(draw) -> tuple[dict[str, str], list[tuple[str, bool]]]:
     return files, values
 
 
-@settings(max_examples=50)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=50 if GATE else settings.default.max_examples)
 @given(layouts())
 def test_only_private_keys_without_a_valid_pub_are_unlisted(layout) -> None:
     files, values = layout

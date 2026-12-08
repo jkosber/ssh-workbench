@@ -35,7 +35,12 @@ def visible(text: str) -> str:
     return FRAME_OR_SPACE.sub("", text)
 
 
-@settings(max_examples=6)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=6 if GATE else settings.default.max_examples)
 @given(
     width=st.integers(20, 160),
     height=st.integers(10, 50),

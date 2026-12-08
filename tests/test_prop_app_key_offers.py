@@ -244,7 +244,12 @@ def machine_file(root: Path, machine: Machine) -> tuple[Path, str]:
     return path, text
 
 
-@settings(max_examples=2)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(states=st.lists(folders("id_ed25519_box"), min_size=1, max_size=2))
 async def test_k_opens_the_picker_only_with_a_choice_and_lists_each_one(
     states: list[Folder],
@@ -275,7 +280,7 @@ async def test_k_opens_the_picker_only_with_a_choice_and_lists_each_one(
                     )
 
 
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(
     state=folders("id_ed25519_garden"),
     values=CONFIG_VALUES.filter(bool),
@@ -317,7 +322,7 @@ async def test_k_names_each_configured_key_without_a_valid_pub(
         assert not labels
 
 
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(pubs=st.lists(PUB, min_size=1, max_size=2))
 async def test_a_machines_own_key_opens_the_picker_only_with_a_valid_pub(
     pubs: list[str | None],

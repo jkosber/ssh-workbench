@@ -67,9 +67,14 @@ def cases(draw: st.DrawFn) -> tuple[int, int, tuple[int, int], str]:
     return count, selected, size, draw(st.sampled_from(["delete", "edit"]))
 
 
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(cases())
 async def test_a_rebuilt_list_shows_its_highlighted_row(
     case: tuple[int, int, tuple[int, int], str],

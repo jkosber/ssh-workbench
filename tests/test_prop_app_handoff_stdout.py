@@ -130,7 +130,12 @@ FAILURE = st.tuples(
 RUNS = st.lists(st.tuples(st.booleans(), FAILURE), min_size=1, max_size=2)
 
 
-@settings(max_examples=2)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(RUNS)
 async def test_k_runs_every_step_and_resumes_whatever_stdout_raises(
     runs: list[tuple[bool, tuple[int, int, bool]]],

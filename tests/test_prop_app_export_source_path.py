@@ -66,7 +66,12 @@ machines = st.lists(
 )
 
 
-@settings(max_examples=2)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(
     ups=st.integers(0, len(WORKING)),
     downs=st.lists(st.sampled_from(["data", "my files", ".", "x.d"]), max_size=2),

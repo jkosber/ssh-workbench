@@ -128,7 +128,12 @@ def filled_forms(draw: st.DrawFn) -> tuple[bool, dict[str, str], str]:
     return direct, values, focus
 
 
-@settings(max_examples=2)
+# The gate caps the examples to keep the suite fast; any other profile,
+# --hypothesis-profile=explore among them, draws its own count.
+GATE = settings.get_current_profile_name() == "gate"
+
+
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(filled=filled_forms(), size=SMALL_FIRST)
 async def test_a_failed_save_shows_the_field_it_focuses(
     filled: tuple[bool, dict[str, str], str], size: tuple[int, int]
@@ -169,7 +174,7 @@ async def test_a_failed_save_shows_the_field_it_focuses(
             assert in_view(form), (app.focused, app.focused.region)
 
 
-@settings(max_examples=2)
+@settings(max_examples=2 if GATE else settings.default.max_examples)
 @given(
     key=st.sampled_from("ea"),
     direct=st.booleans(),
