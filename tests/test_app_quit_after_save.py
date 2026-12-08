@@ -29,7 +29,7 @@ pytestmark = [
 GARDEN = Machine("garden", "Garden", alias="garden-host")
 WEB = Machine("web", "Web", alias="web-host")
 # What a terminal sends for each key that is not a printable character.
-CHARACTERS = {"escape": "\x1b", "ctrl+s": "\x13"}
+CHARACTERS = {"escape": "\x1b", "ctrl+s": "\x13", "ctrl+q": "\x11"}
 
 
 def counted_saves(monkeypatch: pytest.MonkeyPatch) -> Mock:
