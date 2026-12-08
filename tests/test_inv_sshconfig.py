@@ -173,7 +173,8 @@ def test_every_host_word_up_to_three_characters_gives_only_aliases() -> None:
         )
         names, reads = names_and_reads(folder)
     assert_names_are_aliases(names)
-    assert reads == [".ssh/config"]
+    # A relative path prints with the system's separator.
+    assert reads == [str(Path(".ssh", "config"))]
     # Every plain alias word is kept, so the filter takes only what it must.
     assert set(names) == {word for word in words if is_valid_ssh_alias(word)}
 
