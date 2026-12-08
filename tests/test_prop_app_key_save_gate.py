@@ -16,13 +16,13 @@ from pathlib import Path
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from support import wait_for
+from support import showing, wait_for
 from textual.drivers.headless_driver import HeadlessDriver
 from textual.widgets import OptionList
 
 from ssh_workbench import app as app_module
 from ssh_workbench import keys
-from ssh_workbench.app import SSHWorkbenchApp
+from ssh_workbench.app import ResultSlot, SSHWorkbenchApp
 from ssh_workbench.config import Machine, format_machines, read_machines
 from ssh_workbench.forms import KeySetup
 from ssh_workbench.keys import PublicKey
@@ -90,14 +90,7 @@ def substitute(monkeypatch: pytest.MonkeyPatch, folder: Path, native: Native) ->
 
 def result_text(app: SSHWorkbenchApp) -> str:
     """The key setup result without its glyph."""
-    slot = app.query_one("#connection-status")
-    message = getattr(slot, "message", None)
-    return message if isinstance(message, str) else str(slot.content)
-
-
-# push_screen makes a screen current before it has composed its widgets.
-def showing(app: SSHWorkbenchApp, kind: type) -> bool:
-    return isinstance(app.screen, kind) and app.screen.is_mounted
+    return app.query_one("#connection-status", ResultSlot).message
 
 
 def installed_seed(native: Native) -> int:

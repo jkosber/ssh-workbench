@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from support import wait_for
+from support import showing, wait_for
 from textual.widgets import ListView
 
 from ssh_workbench.app import MachinePanes, SSHWorkbenchApp
@@ -49,10 +49,6 @@ def machine(position: int, alias: bool, linked: bool) -> Machine:
 MACHINES = st.lists(
     st.tuples(st.booleans(), st.booleans()), min_size=1, max_size=4
 ).map(lambda kinds: tuple(machine(n, *kind) for n, kind in enumerate(kinds)))
-
-
-def showing(app: SSHWorkbenchApp, kind: type) -> bool:
-    return isinstance(app.screen, kind) and app.screen.is_mounted
 
 
 def observe(app: SSHWorkbenchApp) -> dict[str, object]:

@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from support import wait_for
+from support import showing, wait_for
 from textual.widgets import ListView, OptionList
 
 from ssh_workbench import app as app_module
@@ -67,10 +67,6 @@ class HeldPerCall:
 
     def port_open(self, host: str, port: int) -> bool:
         return False
-
-
-def showing(app: SSHWorkbenchApp, kind: type) -> bool:
-    return isinstance(app.screen, kind) and app.screen.is_mounted
 
 
 def first_option(app: SSHWorkbenchApp) -> str:

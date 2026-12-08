@@ -15,10 +15,10 @@ from pathlib import Path
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from support import wait_for
+from support import showing, wait_for
 from textual.widgets import ListView
 
-from ssh_workbench.app import SSHWorkbenchApp
+from ssh_workbench.app import ResultSlot, SSHWorkbenchApp
 from ssh_workbench.config import Machine, format_machines
 from ssh_workbench.exports import EXPORT_NAME, format_exports
 from ssh_workbench.forms import MachineForm
@@ -37,14 +37,7 @@ WORKING = ("work", "here")
 
 def result_text(app: SSHWorkbenchApp) -> str:
     """The save result without its glyph."""
-    slot = app.query_one("#connection-status")
-    message = getattr(slot, "message", None)
-    return message if isinstance(message, str) else str(slot.content)
-
-
-# push_screen makes a screen current before it has composed its widgets.
-def showing(app: SSHWorkbenchApp, kind: type) -> bool:
-    return isinstance(app.screen, kind) and app.screen.is_mounted
+    return app.query_one("#connection-status", ResultSlot).message
 
 
 machines = st.lists(

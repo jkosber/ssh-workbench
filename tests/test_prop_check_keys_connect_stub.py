@@ -24,7 +24,7 @@ from textual.drivers.headless_driver import HeadlessDriver
 from textual.widgets import ListView
 
 from ssh_workbench import ssh
-from ssh_workbench.app import SSHWorkbenchApp
+from ssh_workbench.app import ResultSlot, SSHWorkbenchApp
 from ssh_workbench.config import Machine, format_machines
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,9 +68,7 @@ def load_check_keys() -> ModuleType:
 
 
 def connection_status(app: SSHWorkbenchApp) -> str:
-    slot = app.query_one("#connection-status")
-    message = getattr(slot, "message", None)
-    return message if isinstance(message, str) else str(slot.content)
+    return app.query_one("#connection-status", ResultSlot).message
 
 
 # The gate caps the examples to keep the suite fast; any other profile,
