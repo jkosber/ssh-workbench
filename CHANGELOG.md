@@ -48,6 +48,12 @@ Changes by release, newest first. Version numbers follow the policy in
 - A link name with a line break, such as a carriage return or a Unicode line
   separator, no longer loads. Before, it loaded, but the form, which holds
   one link per line, could not save the machine back unchanged.
+- Q right after Y in the delete question or right after Ctrl+S in the
+  machine form quits Workbench once the machine file is written, and so does
+  Ctrl+Q right after Y. Before, when the keys arrived together, the quit was
+  lost. A character typed right after Ctrl+S also went into the focused field
+  before the save, so the file got it in the machine's id, or the save
+  failed.
 
 ## 0.4.1 - 2026-11-24
 

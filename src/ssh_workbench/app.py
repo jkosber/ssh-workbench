@@ -1202,6 +1202,8 @@ class SSHWorkbenchApp(App[None]):
         self._initial_index = 0
         # Between a save and the rebuild, the list on screen is the old one.
         self._rebuilding = False
+        # Keys read after Ctrl+S in the form, until the save has run.
+        self._held_keys: list[events.Key] | None = None
         self._connecting = False
         self._link_request: LinkRequest | None = None
         self._links_closed = Event()
@@ -1370,6 +1372,7 @@ class SSHWorkbenchApp(App[None]):
         # the action that opened the screen or handed off the terminal ends.
         self.screen_change_signal.subscribe(self, self._drop_key_wait, immediate=True)
         self.app_suspend_signal.subscribe(self, self._drop_key_wait, immediate=True)
+        self.screen_change_signal.subscribe(self, self._release_after_form)
         self._update_summary()
         if self.machines:
             machine_list = self.query_one("#machine-list", ListView)
@@ -1957,6 +1960,42 @@ class SSHWorkbenchApp(App[None]):
         if not self._browsing() or not self.machines or machine_list is None:
             return None
         return machine_list.index
+
+    async def on_event(self, event: events.Event) -> None:
+        # A key goes to the widget focused when the app reads it. Keys read
+        # after Ctrl+S in the form would reach a field before Ctrl+S has saved
+        # it, so they wait until Ctrl+S has passed through the form.
+        if isinstance(event, events.Key) and not event.is_forwarded:
+            if self._held_keys is not None:
+                self._held_keys.append(event)
+                return
+            if event.key == "ctrl+s" and isinstance(self.screen, MachineForm):
+                self._held_keys = []
+            elif self._rebuilding and len(self.screen_stack) == 1:
+                # The rebuild removes the focused list before a key sent to
+                # it reaches the bindings. Quitting is the one action on.
+                active = self.screen.active_bindings.get(event.key)
+                if active is not None and active.binding.action == "quit":
+                    await self.run_action("quit")
+                    return
+        await super().on_event(event)
+
+    def on_key(self, event: events.Key) -> None:
+        # Ctrl+S has come back up from the form; its save runs next, before
+        # the keys held after it.
+        if event.key == "ctrl+s":
+            self._release_keys()
+
+    def _release_after_form(self, screen: object) -> None:
+        # A Ctrl+S read after a key that closes the form, such as Escape, may
+        # never come back up from the closed form.
+        if not isinstance(screen, MachineForm):
+            self._release_keys()
+
+    def _release_keys(self) -> None:
+        held, self._held_keys = self._held_keys, None
+        for key in held or ():
+            self.post_message(events.Key(key.key, key.character))
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action == "toggle_key_panel":
