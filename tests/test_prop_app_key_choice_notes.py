@@ -184,6 +184,7 @@ def key_choices(scene: Scene):
         return folder, app._key_choices(GARDEN, target, folder)
 
 
+@pytest.mark.usefixtures("no_external_actions")
 @given(read_scenes)
 def test_k_gives_the_unnamed_key_note_only_to_a_key_the_config_does_not_name(
     scene: Scene,
@@ -192,6 +193,7 @@ def test_k_gives_the_unnamed_key_note_only_to_a_key_the_config_does_not_name(
     check(folder, scene, choices)
 
 
+@pytest.mark.usefixtures("no_external_actions")
 @given(unread_scenes)
 def test_k_says_the_config_was_not_read_on_every_choice_when_ssh_g_fails(
     scene: Scene,
