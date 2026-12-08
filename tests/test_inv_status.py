@@ -337,8 +337,10 @@ class Wire:
         patch.setattr(socket.socket, "connect", connect)
         patch.setattr(socket.socket, "connect_ex", connect)
         patch.setattr(socket.socket, "settimeout", settimeout)
+        # sendmsg exists only on Unix.
         for name in ("send", "sendall", "sendto", "sendmsg"):
-            patch.setattr(socket.socket, name, send(name))
+            if hasattr(socket.socket, name):
+                patch.setattr(socket.socket, name, send(name))
 
 
 hosts = st.one_of(st.ip_addresses().map(str), st.text())
