@@ -339,6 +339,9 @@ class Harness:
             if problem is not None:
                 self.fail(STATE_WRITES, f"fictional save failed: {problem}")
             await settle(lambda: not app._rebuilding)
+            # A person needs a key press or two before the next action; by
+            # then the rebuilt list's own messages have reached the app.
+            await pilot.pause(0)
         elif kind == "fail":
             self.fail_next = True
         elif kind == "quit":
