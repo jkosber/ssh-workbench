@@ -3,8 +3,8 @@ fields agree with the loader's rules, where its problems are shown, and how the
 form and the key picker behave on screen. Fictional values only.
 
 Most properties call MachineForm._check on FormValues, which stands in for the
-widgets the form reads; test_form_values_read_like_the_form checks that the real
-form gives the same answer for the same values.
+widgets the form reads; test_the_real_form_reads_and_refills_like_the_model
+checks that the real form gives the same answer for the same values.
 """
 
 import asyncio
