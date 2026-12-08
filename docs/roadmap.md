@@ -178,6 +178,7 @@ in the pull request description.
 | - | CI's checks job gets 20 minutes; the Windows job ran 7.5 to 9.6 minutes against 10 and was cancelled once at the limit | [#59](https://github.com/jkosber/ssh-workbench/pull/59) | 0.4.1 |
 | - | Release 0.4.1 | [#60](https://github.com/jkosber/ssh-workbench/pull/60) | 0.4.1 |
 | - | Agent instructions audited: every rule a test can check is a test (`tests/test_tooling_*.py`, `scripts/check_commits.py` and a CI job for the commit rules), `AGENTS.md` is a short root file with a routing table, each past fix has a property test and each module its invariants, and the sixteen bugs these found are fixed | [#61](https://github.com/jkosber/ssh-workbench/pull/61) | 0.4.2 |
+| - | Release 0.4.2 | [#62](https://github.com/jkosber/ssh-workbench/pull/62) | 0.4.2 |
 
 ## Deferred ideas
 
