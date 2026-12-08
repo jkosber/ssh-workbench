@@ -67,7 +67,8 @@ async def test_the_export_label_shows_whole_from_60_columns(
             await wait_for(pilot, lambda: showing(app, MachineForm))
             form = app.screen
             form.query_one("#kind-direct", RadioButton).value = True
-            for size in (first, second):
-                await pilot.resize_terminal(*size)
-                await pilot.pause()
-                check_label(form)
+            await pilot.pause()
+            check_label(form)
+            await pilot.resize_terminal(*second)
+            await pilot.pause()
+            check_label(form)
