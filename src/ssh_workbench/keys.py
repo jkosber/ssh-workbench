@@ -121,7 +121,10 @@ def public_key_files(folder: Path) -> list[Path]:
     """The `.pub` files directly in the folder that hold one valid key, by name."""
     found: list[Path] = []
     try:
-        candidates = sorted(folder.glob("*.pub"))
+        # Exact case on every system: a glob ignores case on Windows unless it
+        # is told otherwise, and the rest of Workbench takes only a lower-case
+        # `.pub` off a name.
+        candidates = sorted(folder.glob("*.pub", case_sensitive=True))
     except OSError:
         return found
     for path in candidates:

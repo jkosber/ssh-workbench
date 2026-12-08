@@ -54,6 +54,9 @@ Changes by release, newest first. Version numbers follow the policy in
   lost. A key typed right after Ctrl+S also went into the focused field
   before the save, so the save wrote its character as part of that field, or
   failed.
+- K lists a public key only under a name that ends in lower-case `.pub`.
+  Before, on Windows, a file such as `id_a.PUB` was offered too, and choosing
+  it failed, because Workbench took the same file for its private key.
 
 ## 0.4.1 - 2026-11-24
 
