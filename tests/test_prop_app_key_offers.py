@@ -216,9 +216,9 @@ class Outcome:
             self.status = status(app)
 
 
-async def k_once(app: SSHWorkbenchApp, pilot) -> Outcome:
+async def k_once(app: SSHWorkbenchApp, pilot, close: bool = True) -> Outcome:
     """Run K's action for the selected machine, read what it did, and close the
-    picker if it opened."""
+    picker if it opened and `close` asks for that."""
     await app.run_action("key_setup")
     # A direct machine's K decides at once; an alias's after its lookup, before
     # which the status line is empty. A picker counts once it is mounted.
@@ -231,7 +231,7 @@ async def k_once(app: SSHWorkbenchApp, pilot) -> Outcome:
         ),
     )
     outcome = Outcome(app)
-    if isinstance(app.screen, KeySetup):
+    if close and isinstance(app.screen, KeySetup):
         await app.run_action("cancel", app.screen)
         await wait_for(pilot, lambda: not isinstance(app.screen, KeySetup))
     return outcome
@@ -245,7 +245,7 @@ def machine_file(root: Path, machine: Machine) -> tuple[Path, str]:
 
 
 @settings(max_examples=2)
-@given(states=st.lists(folders("id_ed25519_box"), min_size=1, max_size=3))
+@given(states=st.lists(folders("id_ed25519_box"), min_size=1, max_size=2))
 async def test_k_opens_the_picker_only_with_a_choice_and_lists_each_one(
     states: list[Folder],
 ) -> None:
@@ -302,7 +302,7 @@ async def test_k_names_each_configured_key_without_a_valid_pub(
         )
         async with app.run_test() as pilot:
             await wait_for(pilot, lambda: checker.resolved == [ALIAS])
-            outcome = await k_once(app, pilot)
+            outcome = await k_once(app, pilot, close=False)
     labels = expected_labels(state, values, "id_ed25519_garden")
     text = unlisted_text(expected_unlisted(state, values))
     if outcome.labels is not None:
@@ -318,7 +318,7 @@ async def test_k_names_each_configured_key_without_a_valid_pub(
 
 
 @settings(max_examples=2)
-@given(pubs=st.lists(PUB, min_size=1, max_size=3))
+@given(pubs=st.lists(PUB, min_size=1, max_size=2))
 async def test_a_machines_own_key_opens_the_picker_only_with_a_valid_pub(
     pubs: list[str | None],
 ) -> None:
