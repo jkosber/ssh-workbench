@@ -4,11 +4,12 @@ offers, what A, E, U and X write, and how O's browser requests are kept to
 one at a time, off the UI thread.
 
 Most properties run the app's own methods (check_action, the actions, the key
-setup steps, _hand_off, _save and the link request code) on a stand-in that replaces only the widget queries,
-the modal screens and the native boundaries, and enumerate every state of a
-stated finite domain. The key choices are drawn by Hypothesis over fictional
-SSH folders, and the delete property drives the real app through Textual's
-headless pilot. scripts/proofs/app_actions.py runs the larger enumerations.
+setup steps, _hand_off, _save and the link request code) on a stand-in that
+replaces only the widget queries, the modal screens and the native boundaries,
+and enumerate every state of a stated finite domain. The key choices are
+drawn by Hypothesis over fictional SSH folders, and the delete property drives
+the real app through Textual's headless pilot. scripts/proofs/app_actions.py
+runs the larger enumerations.
 """
 
 import os
