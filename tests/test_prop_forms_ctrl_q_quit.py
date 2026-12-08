@@ -76,11 +76,12 @@ def in_dialog(app: SSHWorkbenchApp) -> bool:
 
 
 # Opening a form takes one to two seconds in the headless pilot, so the gate
-# draws one scenario (the add form) and runs the delete question as an explicit
-# example; --hypothesis-profile=explore draws the rest.
+# draws one scenario (the add form) and runs the delete question and the link
+# picker as explicit examples; --hypothesis-profile=explore draws the rest.
 @settings(max_examples=1)
 @given(scenario=scenarios())
 @example(scenario=("delete question", MACHINES, 1, ["q", "tab", "x"]))
+@example(scenario=("link picker", MACHINES, 2, ["down", "tab", "x", "up"]))
 async def test_ctrl_q_quits_from_any_dialog_and_writes_nothing(
     scenario: tuple[str, tuple[Machine, ...], int, list[str]],
 ) -> None:
