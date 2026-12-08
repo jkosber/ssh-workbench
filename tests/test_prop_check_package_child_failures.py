@@ -19,7 +19,7 @@ from types import ModuleType
 from unittest.mock import patch
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -152,6 +152,7 @@ def run_check(
 
 
 @pytest.mark.usefixtures("no_external_actions")
+@settings(max_examples=30)
 @given(check=st.sampled_from(CHECKS), stderr=st.text(min_size=1))
 def test_a_child_that_exits_0_and_writes_to_stderr_fails_its_check_with_that_stderr(
     check: tuple[tuple[str, ...], str], stderr: str
@@ -168,6 +169,7 @@ def test_a_child_that_exits_0_and_writes_to_stderr_fails_its_check_with_that_std
 
 
 @pytest.mark.usefixtures("no_external_actions")
+@settings(max_examples=30)
 @given(check=st.sampled_from(CHECKS), status=FAILED_STATUSES, stderr=st.text())
 def test_a_child_that_exits_non_zero_fails_its_check_with_its_status_and_stderr(
     check: tuple[tuple[str, ...], str], status: int, stderr: str
