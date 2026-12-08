@@ -64,8 +64,9 @@ class Review:
 
 
 def state_path(machine_file: Path, computer: str) -> Path:
-    """One file per computer: computers sharing a synced machine file have
-    different SSH configs and must not overwrite each other's state."""
+    """One file per computer name: computers sharing a synced machine file
+    have different SSH configs. Names that map to the same file share it, and
+    parse_state reads the other computer's state as none."""
     name = re.sub(r"[^A-Za-z0-9._-]", "_", computer) or "computer"
     return machine_file.with_name(f"{machine_file.stem}.state.{name}.json")
 
