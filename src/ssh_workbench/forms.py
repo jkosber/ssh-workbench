@@ -136,13 +136,14 @@ class FormMessage(Static):
 class MachineForm(WorkbenchModal[None]):
     """Add a machine, or edit one, without writing anything until it is valid."""
 
-    # Priority bindings keep keys typed into the fields from triggering app
-    # actions, and handle Ctrl+S and Escape in the order they arrive.
+    # No priority bindings: those run when the app reads the key, before
+    # characters read just ahead of it have reached a field. No widget of the
+    # form binds these keys, and the modal screen hides the app's bindings.
     BINDINGS = [
-        Binding("ctrl+s", "save", "Save", priority=True),
-        Binding("escape", "cancel", "Cancel", priority=True),
+        Binding("ctrl+s", "save", "Save"),
+        Binding("escape", "cancel", "Cancel"),
         # A modal screen hides the app's own Ctrl+Q.
-        Binding("ctrl+q", "app.quit", "Quit", show=False, priority=True),
+        Binding("ctrl+q", "app.quit", "Quit", show=False),
     ]
     DEFAULT_CSS = """
     #machine-form {
@@ -391,6 +392,7 @@ class MachineForm(WorkbenchModal[None]):
                 )
             yield FormMessage("", id="form-message", markup=False)
             with Horizontal(id="form-buttons"):
+                # Content, because Textual parses a plain-string label as markup.
                 yield Button(
                     Content("^s save"), id="form-save", variant="primary", compact=True
                 )
@@ -715,12 +717,30 @@ class KeyPlan:
     windows: bool
 
 
+class KeyOptions(OptionList):
+    """The keys K offers."""
+
+    # OptionList's own Enter delivers its choice as a later message; the
+    # picker starts at once instead.
+    BINDINGS = [Binding("enter", "screen.start", "Start", show=False)]
+
+
+class SystemChoice(RadioSet):
+    """The target system: Down and Space choose, Enter starts."""
+
+    # Replaces RadioSet's Enter, which toggles; Space still does.
+    BINDINGS = [Binding("enter", "screen.start", "Start", show=False)]
+
+
 class KeySetup(WorkbenchModal[KeyPlan | None]):
     """Pick a key and the target system; Enter starts, Escape cancels."""
 
+    # Enter and Escape are not priority bindings: those run when the app reads
+    # the key, before a move read just ahead of them has reached a list. Keys
+    # reach these bindings in the order they arrive, and the first answer wins.
     BINDINGS = [
-        Binding("enter", "start", "Start", priority=True),
-        Binding("escape", "cancel", "Cancel", priority=True),
+        Binding("enter", "start", "Start"),
+        Binding("escape", "cancel", "Cancel"),
         Binding("ctrl+q", "app.quit", "Quit", show=False, priority=True),
     ]
     DEFAULT_CSS = """
@@ -816,7 +836,7 @@ class KeySetup(WorkbenchModal[KeyPlan | None]):
                 yield Static("", id="key-note", markup=False)
                 yield Static("Key", classes="key-label", markup=False)
                 # on_mount highlights the first choice.
-                yield OptionList(
+                yield KeyOptions(
                     *(
                         Option(self._prompt(index, index == 0))
                         for index in range(len(self.choices))
@@ -833,7 +853,7 @@ class KeySetup(WorkbenchModal[KeyPlan | None]):
                     classes="key-label",
                     markup=False,
                 )
-                with RadioSet(id="key-system"):
+                with SystemChoice(id="key-system"):
                     yield Ring(
                         "Linux, macOS or other POSIX", value=True, id="system-posix"
                     )

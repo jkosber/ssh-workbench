@@ -458,6 +458,8 @@ ODD_TEXT = (
     + chr(0x2028)
     + " \U0001f331 café"
 )
+# A link name is one line: the odd text without its line breaks.
+ODD_LINE = "".join(ODD_TEXT.splitlines())
 ROUND_TRIPS = [
     [],
     [Machine("mint", "Mint laptop", alias="mint-host")],
@@ -480,7 +482,7 @@ ROUND_TRIPS = [
             "odd",
             ODD_TEXT,
             alias="odd-host",
-            links=(Link(ODD_TEXT, "https://example.invalid/[b]x[/b]"),),
+            links=(Link(ODD_LINE, "https://example.invalid/[b]x[/b]"),),
         )
     ],
     [

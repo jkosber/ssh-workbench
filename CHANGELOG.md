@@ -5,6 +5,59 @@ Changes by release, newest first. Version numbers follow the policy in
 
 ## Unreleased
 
+### Fixed
+
+- A key path that ends in `..`, such as `/..` or `C:\..`, no longer loads: it
+  names a folder, like the roots that were already refused.
+- A key path that starts with `-` no longer loads. Before, `-:/name` did,
+  because Windows path rules read `-:` as a drive.
+- A `~/` key with a part that starts like a Windows drive, such as
+  `~/.ssh/D:name`, no longer loads. Before, Windows expanded it to `D:name`,
+  outside the home folder.
+- Workbench ends an SSH config line only at a line feed, as OpenSSH does.
+  Before, a carriage return, a form feed or a Unicode line separator inside a
+  line also ended it, so an `Include` after one was followed although OpenSSH
+  never reads that file.
+- The check for Workbench's `Include` line reads lines the same way. Before,
+  a commented-out `Include` after one of those characters counted as present,
+  and the line was never offered.
+- K on a POSIX target starts the key on a new line when `authorized_keys`
+  ends in a NUL byte. Before, the key was appended to that line.
+- Words in an SSH config line end only at a space or a tab, as in OpenSSH.
+  Before, a form feed, a carriage return inside the line or a Unicode space
+  also split them, so part of an `Include` path could be read as a file of its
+  own.
+- In the link list, Enter opens the link that Up or Down typed just before it
+  reached. Before, when the keys arrived together, Enter opened the link
+  highlighted before the move.
+- K no longer offers to create a key when a dangling symbolic link already
+  has the new key's name or its `.pub` name. Before, Create was offered and
+  `ssh-keygen` was pointed at the link.
+- Two saves in a row no longer end Workbench with an error or show another
+  machine's details. Before, the list the first save had replaced could still
+  report a highlighted row once the second save was done.
+- A machine-list highlight that reaches Workbench after its screens are
+  closed, as it quits, is ignored. Before, it ended Workbench with a
+  traceback.
+- In K's key picker, Enter starts with the key and the target system that the
+  keys typed just before it reached. Before, when the keys arrived together,
+  Enter started with the key and the system chosen before them.
+- In the machine form, Ctrl+S saves what was typed just before it. Before,
+  when the keys arrived together, the save read the fields as they were
+  before those keys.
+- A link name with a line break, such as a carriage return or a Unicode line
+  separator, no longer loads. Before, it loaded, but the form, which holds
+  one link per line, could not save the machine back unchanged.
+- Q right after Y in the delete question or right after Ctrl+S in the
+  machine form quits Workbench once the machine file is written, and so does
+  Ctrl+Q right after Y. Before, when the keys arrived together, the quit was
+  lost. A key typed right after Ctrl+S also went into the focused field
+  before the save, so the save wrote its character as part of that field, or
+  failed.
+- K lists a public key only under a name that ends in lower-case `.pub`.
+  Before, on Windows, a file such as `id_a.PUB` was offered too, and choosing
+  it failed, because Workbench took the same file for its private key.
+
 ## 0.4.1 - 2026-11-24
 
 One fix, for the form on a small terminal.

@@ -112,10 +112,16 @@ from ssh_workbench.store import (
 # Seconds between status rounds; the timer never runs ssh -G.
 STATUS_INTERVAL = 30.0
 ANIMATION_TICK = 0.2
+# Seconds before keys held after Ctrl+S in the form are let go when Ctrl+S
+# never comes back up; it comes back within milliseconds otherwise.
+KEY_HOLD_LIMIT = 1.0
 SPINNER = "▖▘▝▗"
 _NO_HANDOFF = "Cannot hand off this terminal. Run SSH Workbench in a local terminal."
 
-# Workbench's own colors; Textual derives every shade from these.
+# Workbench's own colors; Textual derives every shade from these. The look
+# comes only from Textual's theme, CSS and breakpoints: no second UI library.
+# pixel (pixelgui.com), considered in Task 20, is a TypeScript toolkit that
+# runs on Windows only through WSL.
 WORKBENCH_THEME = Theme(
     name="workbench",
     primary="#4FC1E9",
@@ -151,7 +157,9 @@ WORKBENCH_THEME = Theme(
     },
 )
 # Each state's colors, (symbol, word), as theme variables. Offline and not
-# checked share the muted color; their symbols tell them apart.
+# checked share the muted color; their symbols tell them apart. Offline is
+# grey, not red: in a homelab a machine is often off on purpose, and red
+# should mean something to fix.
 STATE_COLORS: dict[State, tuple[str, str]] = {
     State.ONLINE: ("$success", "$text-success"),
     State.OFFLINE: ("$text-muted", "$text-muted"),
@@ -221,7 +229,8 @@ class AliasesReviewed(Message):
 
 class StatusSymbol(Widget):
     """A machine's status symbol. Each state has its own shape; color and
-    motion are only added on top."""
+    motion are only added on top. Not a `Static`, so the name stays the row's
+    only one."""
 
     DEFAULT_CSS = """
     StatusSymbol {
@@ -249,7 +258,9 @@ class StatusSymbol(Widget):
 
 class RowMarker(Widget):
     """The selection marker in column 0 of a list row, shown on the highlighted
-    row. Not a `Static`, so the name stays the row's only one."""
+    row. Not a `Static`, so the name stays the row's only one. The marker and
+    the band, not the bold name, show the selection: bold never carries meaning
+    on its own, because Windows Terminal draws bold as bright by default."""
 
     def render(self) -> Content:
         return Content("▌")
@@ -324,6 +335,10 @@ def link_prompt(name: str, url: str, width: int | None, on: bool) -> Content:
 class LinkOptions(OptionList):
     """A machine's links, each a name over its URL, rebuilt for the list's width."""
 
+    # OptionList's own Enter delivers its choice as a later message, which a
+    # key typed after Enter could overtake; the picker chooses at once instead.
+    BINDINGS = [Binding("enter", "screen.choose", "Open", show=False)]
+
     def __init__(self, links: Sequence[Link], id: str | None = None) -> None:
         self._links = [
             (_display_text(link.name), _display_text(link.url)) for link in links
@@ -373,12 +388,12 @@ class LinkPicker(WorkbenchModal[Link | None]):
     """Choose one of a machine's links; Escape cancels without opening anything."""
 
     # A modal screen hides the app's bindings, so Q and Ctrl+Q are repeated here.
-    # Enter and Escape are priority bindings, handled in the order they arrive.
-    # Otherwise OptionList delivers Enter's choice as a later message, and a
-    # key typed right after it could overtake the choice.
+    # Enter and Escape are not priority bindings: those run when the app reads
+    # the key, before a move read just ahead of them has reached the list. Keys
+    # reach these bindings in the order they arrive, and the first answer wins.
     BINDINGS = [
-        Binding("enter", "choose", "Open", priority=True),
-        Binding("escape", "cancel", "Cancel", priority=True),
+        Binding("enter", "choose", "Open"),
+        Binding("escape", "cancel", "Cancel"),
         Binding("q,Q", "app.quit", "Quit"),
         Binding("ctrl+q", "app.quit", "Quit", show=False),
     ]
@@ -657,7 +672,9 @@ class KeyList(KeyPanel):
 
 
 class KeyHelp(HelpPanel):
-    """Textual's help panel with `KeyList` in place of its key panel."""
+    """Textual's help panel with `KeyList` in place of its key panel. It mounts
+    in `#panes` on its own layer: on the screen, Textual's split shrank the
+    footer or, overlaid, covered its right end."""
 
     def compose(self) -> ComposeResult:
         yield Markdown(id="widget-help")
@@ -674,10 +691,14 @@ URL_BREAKS = ("/?&#", ".-")
 
 def _wrap_at(text: str, width: int, cut: Callable[[int, int], int | None]) -> list[str]:
     """`text` in lines of at most `width` cells (2 at least) that join back
-    to it. While the rest is too wide, a line ends at `cut(start, end)`: an
+    to it. Cells are counted per character, so this holds for text whose cell
+    length is the sum of its characters' cells: a variation selector widens
+    the character before it, and a line that holds one can be wider. While
+    the rest is too wide, a line ends at `cut(start, end)`: an
     index after `start`, where the line began, and up to `end`, the index
     right after the widest prefix that fits. With None it ends at `end`."""
     width = max(width, 2)
+    # Cells, never len(): wide and combining characters are not one cell.
     cells = [Content(character).cell_length for character in text]
     rest = sum(cells)
     lines: list[str] = []
@@ -701,10 +722,12 @@ def _wrap_at(text: str, width: int, cut: Callable[[int, int], int | None]) -> li
 
 def wrap_url(text: str, width: int) -> list[str]:
     """`text` in lines of at most `width` cells (2 at least) that join back
-    to it. While the rest is too wide, a line ends before the last `/`, `?`,
-    `&` or `#` that keeps it within the width, else before the last `.` or
-    `-` that does, else at the width. The two slashes of a leading
-    `scheme://` never start a line."""
+    to it, for text whose cell length is the sum of its characters' cells
+    (see _wrap_at: a variation selector breaks that). While the rest is too
+    wide, a line ends before the last `/`, `?`, `&` or `#` that keeps it
+    within the width, else before the last `.` or `-` that does, else at
+    the width. From a width of the scheme's length plus 3, which holds a
+    leading `scheme://` whole, its two slashes never start a line."""
     head, separator, _ = text.partition("://")
     scheme = (
         separator
@@ -765,7 +788,8 @@ def link_lines(links: Sequence[Link], width: int, stacked: bool) -> list[Content
     """A machine's links in `width` cells. Side by side, each name sits in a
     column of the widest name's width, at most 20, and its URL wraps inside
     the column after it. Stacked, each name has its own line and its URL
-    follows, indented two."""
+    follows, indented two. URL lines keep within the width as far as
+    wrap_url does: a URL with a variation selector can be wider."""
     if width < 1 or not links:
         return []
     shown = [(_display_text(link.name), _display_text(link.url)) for link in links]
@@ -802,7 +826,9 @@ def details_width(width: int) -> int:
 
 class LinkBlock(Widget):
     """The selected machine's links, drawn from the widget's own width, so its
-    height is right on the first frame after a selection change or a resize."""
+    height is right on the first frame after a selection change or a resize.
+    URLs are plain text; a terminal that detects URLs itself may still make
+    them clickable, which is outside the app's control."""
 
     links: reactive[tuple[Link, ...]] = reactive((), layout=True)
     stacked: reactive[bool] = reactive(False, layout=True)
@@ -1179,6 +1205,8 @@ class SSHWorkbenchApp(App[None]):
         self._initial_index = 0
         # Between a save and the rebuild, the list on screen is the old one.
         self._rebuilding = False
+        # Keys read after Ctrl+S in the form, until the save has run.
+        self._held_keys: list[events.Key] | None = None
         self._connecting = False
         self._link_request: LinkRequest | None = None
         self._links_closed = Event()
@@ -1262,6 +1290,8 @@ class SSHWorkbenchApp(App[None]):
                         yield Static(classes="col-lead")
                         for column in ("name", "target", "user"):
                             yield Static(column, classes=f"col-{column}", markup=False)
+                    # A ListView, not a DataTable: DataTable has no fr columns or
+                    # ellipsis, and flexible widths matter more than its header.
                     yield ListView(
                         *(
                             ListItem(
@@ -1345,6 +1375,7 @@ class SSHWorkbenchApp(App[None]):
         # the action that opened the screen or handed off the terminal ends.
         self.screen_change_signal.subscribe(self, self._drop_key_wait, immediate=True)
         self.app_suspend_signal.subscribe(self, self._drop_key_wait, immediate=True)
+        self.screen_change_signal.subscribe(self, self._release_after_form)
         self._update_summary()
         if self.machines:
             machine_list = self.query_one("#machine-list", ListView)
@@ -1359,6 +1390,10 @@ class SSHWorkbenchApp(App[None]):
             self.set_interval(ANIMATION_TICK, self._tick_animation)
 
     def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
+        # A highlight reaches the app one parent at a time, so it can come from
+        # a list a save has replaced since, or arrive after the screens are gone.
+        if not self.screen_stack or event.list_view is not self._machine_list():
+            return
         self._update_armed = None
         self.refresh_bindings()
         index = event.list_view.index
@@ -1928,6 +1963,56 @@ class SSHWorkbenchApp(App[None]):
         if not self._browsing() or not self.machines or machine_list is None:
             return None
         return machine_list.index
+
+    async def on_event(self, event: events.Event) -> None:
+        # A key goes to the widget focused when the app reads it. Keys read
+        # after Ctrl+S in the form would reach a field before Ctrl+S has saved
+        # it, so they wait until Ctrl+S has passed through the form.
+        if isinstance(event, events.Key) and not event.is_forwarded:
+            if self._held_keys is not None:
+                self._held_keys.append(event)
+                return
+            if event.key == "ctrl+s" and isinstance(self.screen, MachineForm):
+                held: list[events.Key] = []
+                self._held_keys = held
+
+                def backstop() -> None:
+                    # Only this hold: a later one has a list of its own.
+                    if self._held_keys is held:
+                        self._release_keys()
+
+                self.set_timer(KEY_HOLD_LIMIT, backstop)
+            elif self._rebuilding and len(self.screen_stack) == 1:
+                # The rebuild removes the focused list before a key sent to
+                # it reaches the bindings. Quitting is the one action on.
+                if self._quits(event):
+                    await self.run_action("quit")
+                    return
+        await super().on_event(event)
+
+    def on_key(self, event: events.Key) -> None:
+        # Ctrl+S has come back up from the form; its save runs next, before
+        # the keys held after it.
+        if event.key == "ctrl+s":
+            self._release_keys()
+
+    def _release_after_form(self, screen: object) -> None:
+        # A Ctrl+S read after a key that closes the form, such as Escape, may
+        # never come back up from the closed form. That Ctrl+S saved nothing,
+        # so the keys after it do what they would without it: on the browser
+        # a key sent with the form still open is lost, and only quitting acts.
+        if not isinstance(screen, MachineForm):
+            self._release_keys(quit_only=True)
+
+    def _quits(self, key: events.Key) -> bool:
+        active = self.screen.active_bindings.get(key.key)
+        return active is not None and active.binding.action == "quit"
+
+    def _release_keys(self, quit_only: bool = False) -> None:
+        held, self._held_keys = self._held_keys, None
+        for key in held or ():
+            if not quit_only or self._quits(key):
+                self.post_message(events.Key(key.key, key.character))
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action == "toggle_key_panel":
@@ -2562,7 +2647,9 @@ class SSHWorkbenchApp(App[None]):
             if private not in offered:
                 choices.append(_key_choice(machine, target, private, public.name, home))
         new = new_key_path(folder, machine.id)
-        if not new.exists() and not Path(f"{new}.pub").exists():
+        # A dangling link counts: ssh-keygen -f would write where it points.
+        taken = (new, Path(f"{new}.pub"))
+        if not any(path.exists(follow_symlinks=False) for path in taken):
             label = f"Create a new key: {new.name}"
             if new in named:
                 # The config already names the key Create would make.

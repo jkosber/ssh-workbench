@@ -16,8 +16,12 @@ from ssh_workbench.config import is_valid_ssh_alias
 # OpenSSH stops following Include lines at the same depth.
 _MAX_DEPTH = 16
 _MAX_BYTES = 1_000_000
-_KEYWORD = re.compile(r"\s*([A-Za-z]+)(?:\s*=\s*|\s+)(.*)")
-_WORD = re.compile(r'"([^"]*)"|(\S+)')
+# OpenSSH ends the keyword at a space, a tab, a CR or one "=", and an argument
+# only at a space or a tab; \s would also split at FF, VT and Unicode spaces.
+_KEYWORD = re.compile(r"[ \t\r]*([A-Za-z]+)(?:[ \t\r]*=[ \t\r]*|[ \t\r]+)(.*)")
+_WORD = re.compile(r'"([^"]*)"|([^ \t]+)')
+# What OpenSSH strips from the end of a line before reading it.
+_LINE_END = " \t\r\n\f"
 _NEVER_READ = re.compile(
     r"id_.*|.*\.(pub|pem|ppk|key)|known_hosts.*|authorized_keys.*", re.I
 )
@@ -74,9 +78,11 @@ def _read(
         text = path.read_bytes().decode("utf-8", "replace")
     except OSError, RuntimeError, ValueError:
         return
-    for line in text.splitlines():
+    # As for SSH, only LF ends a line: str.splitlines also breaks at CR, FF and
+    # the Unicode separators, which would cut one OpenSSH line in two.
+    for line in text.split("\n"):
         # OpenSSH reads a line only up to its first NUL byte.
-        match = _KEYWORD.match(line.split("\x00", 1)[0])
+        match = _KEYWORD.match(line.split("\x00", 1)[0].rstrip(_LINE_END))
         if match is None:
             continue
         keyword = match.group(1).lower()

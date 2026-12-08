@@ -164,6 +164,7 @@ def parse_machines(text: str) -> list[Machine]:
     if "schema_version" not in data:
         raise ConfigError("schema_version: required field is missing")
     version = data["schema_version"]
+    # `type`, not isinstance: a TOML boolean is a Python int too.
     if type(version) is not int or version not in (1, 2):
         raise ConfigError("schema_version: expected integer 1 or 2")
     if version == 1:
@@ -230,22 +231,26 @@ def is_valid_key_path(value: object) -> bool:
         or not value.isprintable()
         or any(text in value for text in ('"', "%", "${"))
         or value.lower().endswith(".pub")
+        # ntpath reads any character before a colon as a drive, `-:` included.
+        or value.startswith("-")
     ):
         return False
     if value.startswith(("~/", "~\\")):
-        # The rest stays inside the home folder: no second root, no drive and
-        # no `..`, `.` or empty part.
-        rest = value[2:]
-        return not PureWindowsPath(rest).drive and all(
-            part not in ("", ".", "..") for part in re.split(r"[\\/]", rest)
+        # The rest stays inside the home folder: no second root, no `..`, `.`
+        # or empty part, and no part Windows reads as a drive, where
+        # Path.joinpath would start again.
+        return all(
+            part not in ("", ".", "..") and not PureWindowsPath(part).drive
+            for part in re.split(r"[\\/]", value[2:])
         )
-    # A root such as `/`, `C:\` or `\\server\share\` names no file.
+    # A root such as `/`, `C:\` or `\\server\share\` names no file, and a path
+    # that ends in `..` names a folder.
     paths = [
         path
         for path in (PureWindowsPath(value), PurePosixPath(value))
         if path.is_absolute()
     ]
-    return bool(paths) and all(path.name for path in paths)
+    return bool(paths) and all(path.name not in ("", "..") for path in paths)
 
 
 def _projects_as_machines(data: dict[str, object]) -> list[Machine]:
@@ -312,6 +317,8 @@ def validate_machine(entry: dict[str, object], location: str) -> Machine:
     _check_fields(entry, _MACHINE_FIELDS, location)
     identifier = _machine_id(entry, location)
     name = _string(entry, "name", location)
+    # An alias's SSH config already decides the user, port and key; taking
+    # them here as well would hide which value SSH uses.
     if "alias" in entry and "addresses" in entry:
         raise ConfigError(f"{location}: use either alias or addresses, not both")
     if "alias" in entry:
@@ -436,6 +443,11 @@ def _links(entry: dict[str, object], location: str) -> tuple[Link, ...]:
             raise ConfigError(f"{where}: expected a link table")
         _check_fields(value, {"name", "url"}, where)
         name = _string(value, "name", where)
+        # The form's links box holds one link per line and splits its text where
+        # str.splitlines does, as Textual's TextArea does.
+        if name.splitlines() != [name]:
+            raise ConfigError(f"{where}.name: expected one line, without line breaks")
+        # Names identify the link picker's entries.
         if name in names:
             raise ConfigError(
                 f"{where}.name: duplicate of {location}.links[{names[name]}].name"
@@ -447,6 +459,7 @@ def _links(entry: dict[str, object], location: str) -> tuple[Link, ...]:
 
 
 def _check_fields(data: dict[str, object], allowed: set[str], location: str) -> None:
+    # Refusing unknown fields catches spelling mistakes.
     if data.keys() - allowed:
         # Unknown keys can also contain private text; show the allowed names only.
         raise ConfigError(
@@ -458,6 +471,8 @@ def _string(data: dict[str, object], field: str, location: str) -> str:
     if field not in data:
         raise ConfigError(f"{location}.{field}: required field is missing")
     value = data[field]
+    # Kept as written, never stripped, so names and references never change
+    # silently.
     if not isinstance(value, str) or not value.strip():
         raise ConfigError(f"{location}.{field}: expected a nonempty string")
     return value
@@ -470,7 +485,13 @@ def _optional_url(data: dict[str, object], field: str, location: str) -> str | N
 
 
 def validate_http_url(value: object, location: str = "URL") -> str:
-    """Apply the same URL contract when loading and immediately before opening."""
+    """Apply the same URL contract when loading and immediately before opening.
+
+    A syntax check only: `urlsplit` is not a full URL validator
+    (https://docs.python.org/3.14/library/urllib.parse.html#url-parsing-security),
+    and a valid URL says nothing about DNS, reachability or trust. A link stays
+    inert until the user opens it.
+    """
     if not isinstance(value, str) or not value.strip():
         raise ConfigError(f"{location}: expected a nonempty string")
     message = (

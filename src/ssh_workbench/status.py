@@ -89,6 +89,9 @@ def resolve_alias(alias: str, timeout: float = 10.0) -> AliasTarget | None:
         command = [find_ssh(), "-G"]
         override = ssh_folder_override()
         if override is not None:
+            # OpenSSH resolves a relative Include in a -F file against the real
+            # ~/.ssh, not this folder (https://man.openbsd.org/ssh_config): no
+            # test or native check puts one in the file it passes here.
             command += ["-F", str(override / "config")]
         result = subprocess.run(
             [*command, "--", alias],

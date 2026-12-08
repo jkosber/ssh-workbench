@@ -199,34 +199,47 @@ async def test_direct_machine_without_optional_fields_leaves_unset_rows_out() ->
         assert app.query_one("#machine-links", LinkBlock).region.height == 0
 
 
+# The link's name is the name without its line breaks, since a link name is
+# one line; the third value is how the link shows it.
 @pytest.mark.parametrize(
-    ("name", "shown"),
+    ("name", "shown", "link_shown"),
     [
-        ("[bold]Garden[/bold]", "[bold]Garden[/bold]"),
+        ("[bold]Garden[/bold]", "[bold]Garden[/bold]", "[bold]Garden[/bold]"),
         (
             "[@click=app.quit]click[/] [link=https://example.com]link[/link]",
             "[@click=app.quit]click[/] [link=https://example.com]link[/link]",
+            "[@click=app.quit]click[/] [link=https://example.com]link[/link]",
         ),
-        ("Cafe\u0301 / 東京 / \U0001f331", "Cafe\u0301 / 東京 / \U0001f331"),
-        ("row\nnext\r\t\b\0", r"row\nnext\r\t\x08\x00"),
+        (
+            "Cafe\u0301 / 東京 / \U0001f331",
+            "Cafe\u0301 / 東京 / \U0001f331",
+            "Cafe\u0301 / 東京 / \U0001f331",
+        ),
+        ("row\nnext\r\t\b\0", r"row\nnext\r\t\x08\x00", r"rownext\t\x08\x00"),
         (
             "escape\x1b]8;;https://example.com\x07",
             r"escape\x1b]8;;https://example.com\x07",
+            r"escape\x1b]8;;https://example.com\x07",
         ),
-        ("C1\x85\x9b31m", r"C1\x85\x9b31m"),
-        ("direction\u202e\u2066\u200b\u2028", r"direction\u202e\u2066\u200b\u2028"),
+        ("C1\x85\x9b31m", r"C1\x85\x9b31m", r"C1\x9b31m"),
+        (
+            "direction\u202e\u2066\u200b\u2028",
+            r"direction\u202e\u2066\u200b\u2028",
+            r"direction\u202e\u2066\u200b",
+        ),
     ],
 )
 async def test_names_are_literal_and_controls_are_visible(
-    name: str, shown: str
+    name: str, shown: str, link_shown: str
 ) -> None:
+    link = "".join(name.splitlines())
     machines = parse_machines(
         'schema_version = 2\n[[machines]]\nid = "literal-demo"\n'
         f"name = {json.dumps(name, ensure_ascii=False)}\n"
         'alias = "literal-demo-host"\n'
         '[[machines.links]]\nname = "[bold]Repo[/bold]"\n'
         'url = "https://example.com/[bold]repo[/bold]"\n'
-        f"[[machines.links]]\nname = {json.dumps(name, ensure_ascii=False)}\n"
+        f"[[machines.links]]\nname = {json.dumps(link, ensure_ascii=False)}\n"
         'url = "https://example.com/[link=docs]"\n'
     )
     app = SSHWorkbenchApp(machines)
@@ -250,7 +263,7 @@ async def test_names_are_literal_and_controls_are_visible(
         names = [line[2 : line.index("  https://")].rstrip() for line in firsts]
         assert names == [
             "[bold]Repo[/bold]",
-            str(Content(shown).truncate(20, ellipsis=True)),
+            str(Content(link_shown).truncate(20, ellipsis=True)),
         ]
         assert "".join(line.split()[-1] for line in lines) == (
             "https://example.com/[bold]repo[/bold]https://example.com/[link=docs]"

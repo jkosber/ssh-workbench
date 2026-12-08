@@ -35,3 +35,19 @@ jobs:
       - run: uv run --locked pytest
       - run: uv build
       - run: uv run --locked python scripts/check_package.py
+
+  commits:
+    name: Commits
+    # Only a pull request has a base branch to compare its commits with.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The script uses only the standard library, so the runner's Python runs it.
+      - run: python3 scripts/check_commits.py "origin/${BASE_REF}..HEAD"
+        env:
+          BASE_REF: ${{ github.base_ref }}

@@ -28,6 +28,46 @@ Not checked: what was left out, and why.
 | Screenshots | Only from fictional data; keep the rest in ignored `.local/` |
 | Automated checks | One line with the test count is enough; CI keeps the rest |
 
+## Pull request 61: key order and the key install command, 2026-12-08
+
+Arch Linux (Omarchy, Hyprland 0.57.2, Wayland), Ghostty 1.4.0+omarchy.2 (the
+wrapper printed `TERM=xterm-ghostty size=80x24`), and Windows 11 26H2 (build
+26340), Windows Terminal at 80x24; Python 3.14.10 and Textual 8.2.8 on both,
+`test/agent-text-audit` at `d82e63d`. A coding agent drove both. On Linux: a
+floating Ghostty window, keys through Hyprland's `send_key_state` and
+screenshots with grim, as for 0.4.1. On Windows: an owned Windows Terminal
+window, keys through `SendInput`, the screen read as text through UI
+Automation, and three screenshots. "Together" means the keys were sent back
+to back with no wait between them: one `hyprctl --batch` call on Linux,
+consecutive `SendInput` calls on Windows. `NO_COLOR` was unset and
+`APPDATA`, `XDG_CONFIG_HOME` and `SSH_WORKBENCH_SSH_DIR` pointed at ignored
+folders. No SSH connection, no browser and no real key: O ran in
+`check_links.py`, K in `check_keys.py`, and the form rows used `--config` on
+a copy of the example machine file in an ignored folder; C was never pressed.
+Every row but the last was seen on both systems.
+
+| Check | Observed |
+| --- | --- |
+| Link picker, one key at a time (`check_links.py`) | On the two-link machine O opened `Open a link` with the marker on the first link. Enter: the result line read `› [b]First[/b] link browser request accepted. Machine 6: fixture-picker`. O, Down, Enter: `[b]Second[/b] link browser request accepted`. O, Escape: the picker closed, the list still read `6/7` with the marker on the same machine, and the result line was unchanged |
+| Link picker, Down and Enter together | After an Enter that opened the first link: O, then Down and Enter together. The result line named the second link |
+| Blocked link | O on the blocked machine: `[b]Only[/b] link browser request pending. Q still quits. Machine 7: fixture-blocked`. O again, then Q: the wrapper printed `APP EXIT STATUS: 0` |
+| Key picker, one key at a time (`check_keys.py`) | K on Box listed `id_a.pub`, `id_lab.pub` and `Create a new key: id_ed25519_box` with the marker on the first, the POSIX ring filled, and `↑↓ key  tab system  enter start  esc cancel` on the last row. Down moved the marker to `id_lab.pub`; Tab, Down, Space filled the Windows ring. Escape closed it and nothing started |
+| Key picker, Down, Tab, Down, Space and Enter together | K, then the five keys together: the install child printed `Install command for a Windows target, 5426 characters.` After `return` at the install child and at the test child the result line read `● Key login works. The key is saved as this machine's key. Machine 1: box`, and the details' `key` row ended in `id_lab` |
+| Machine form, a letter and Ctrl+S together | E on Garden demo, Tab to `name`, End, then `x` and Ctrl+S together: the field read `Garden demox` and the rewrite sentence ending `Press Ctrl+S again to save.` showed. A second Ctrl+S: `· Saved machine 1: garden-demo.`, the list read `Garden demox`, and the file had `name = "Garden demox"` |
+| A letter, Ctrl+S and Q together | E, Tab, End, then `y`, Ctrl+S and Q together: the wrapper printed `APP EXIT STATUS: 0` and the file had `name = "Garden demoxy"` |
+| Y and Q together in the delete question | X showed `Delete Garden demoxy (garden-demo)?` over `y delete  n keep`. Y and Q together: `APP EXIT STATUS: 0`, and the file held only Studio box |
+| Ctrl+Q and the terminal afterwards | Ctrl+Q in a new run: `APP EXIT STATUS: 0`. After every quit the terminal took input: on Linux `echo ok` at the prompt printed `ok`; on Windows text typed at the wrapper's prompt was echoed |
+| Login shells, locally (`check_shells.py` piped to `sh -s`) | Arch Linux only, with bash 5.3.20, dash 0.5.13.5, zsh 5.9.2, fish 4.9.3 and tcsh 6.24.16: each PASS, exit 0, for the key install command as this pull request changes it |
+
+Not checked: whether the terminal handed keys sent together to the app in one
+read (the property tests cover that case headlessly); `check_keys.py` with
+`--test-status 255` and Ctrl+C at each child, and `check_terminal.py`, as the
+handoff is unchanged; Ctrl+Q right after Y; sizes other than 80x24; the mouse;
+the login shells on a real host, where
+[Task 22](#task-22-key-setup-fixes-2026-10-24) has them for the command
+before this change; which of the two installed Windows Terminal versions
+(1.25.3131.0 and the 1.27.3381.0 preview) `wt` started.
+
 ## Release 0.4.1, 2026-11-23
 
 Arch Linux (Omarchy, Hyprland 0.56.2, Wayland), Ghostty 1.4.0+omarchy.1
@@ -293,7 +333,7 @@ Arch Linux (Omarchy), uv 0.13.4 from the Arch package, Textual 8.2.8,
 | `uv sync --locked` on uv 0.13.4, with `.python-version` at 3.14.10 | The environment was recreated on the managed 3.14.10; before, it ran the system's 3.14.8. `ssl.OPENSSL_VERSION` is OpenSSL 3.5.9 |
 | `uv lock --check` on uv 0.13.4 and on 0.13.9 | Both accept the lockfile, which uv 0.13.4 wrote |
 | `uv build` on uv 0.13.4 with `uv_build>=0.13.9,<0.14.0` | Both artifacts built, with no warning about the backend's range |
-| Re-inspection | The 3.14.9 and 3.14.10 changelogs and the CPython `v3.14.8..v3.14.10` diff change no code that the earlier notes rely on; see [architecture](architecture.md#installed-source-and-local-runs) |
+| Re-inspection | The 3.14.9 and 3.14.10 changelogs and the CPython `v3.14.8..v3.14.10` diff change no code that the earlier notes rely on; see [sources](sources.md#installed-source-and-local-runs) |
 
 Then in a real terminal: Ghostty 1.4.0 at 80x24 (Hyprland 0.56.2, Wayland; the
 wrapper printed `TERM=xterm-ghostty size=80x24`), Python 3.14.10, at

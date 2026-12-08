@@ -18,6 +18,7 @@ Everything SSH Workbench does, in the order you meet it. For a first run, the
 | [Keys](#keys) | Every key and when it is dimmed |
 | [Troubleshooting](#troubleshooting) | Messages and what to do |
 | [Privacy](#privacy) | What Workbench reads, writes and sends |
+| [Python API](#python-api) | Loading a machine file from Python |
 
 ## Install, upgrade and remove
 
@@ -129,8 +130,8 @@ kinds.
 | `alias` | Starts with an ASCII letter or digit; only ASCII letters, digits, dots, underscores and hyphens |
 | Address | A hostname made of letters, digits, hyphens and underscores between dots, an IPv4 address, or an IPv6 address without brackets or a `%` zone |
 | `user` | Starts with an ASCII letter, digit or underscore; only ASCII letters, digits, dots, underscores and hyphens |
-| `key` | An absolute path, or one starting with `~/` (or `~\`) inside your home folder. On Windows, use single quotes so backslashes stay literal: `key = 'C:\Users\you\.ssh\id_ed25519_lab'`. No double quotes, `%` or `${`, because SSH would read them as substitutions, and not the `.pub` file. A path without `~` belongs to the system it is written for: on the other system **K** refuses it, so a machine file shared between Windows and Linux should use `~/`. After `~/`, no `..` or `.` part and no doubled or trailing separator |
-| Link `name` | Any text with at least one non-space character, unique within the machine |
+| `key` | An absolute path, or one starting with `~/` (or `~\`) inside your home folder. On Windows, use single quotes so backslashes stay literal: `key = 'C:\Users\you\.ssh\id_ed25519_lab'`. No double quotes, `%` or `${`, because SSH would read them as substitutions, and not the `.pub` file. A path without `~` belongs to the system it is written for: on the other system **K** refuses it, so a machine file shared between Windows and Linux should use `~/`. After `~/`, no `..` or `.` part, no part that starts like a drive (`D:name`) and no doubled or trailing separator. A path that names only a root, or ends in `..`, is refused |
+| Link `name` | One line of text with at least one non-space character, unique within the machine. Spaces around it are dropped when the form saves |
 | Link `url` | An absolute `http://` or `https://` URL without a username or password |
 
 These rules keep every value a single safe argument: nothing can start with
@@ -510,3 +511,25 @@ status 2.
 | Remote commands | **K** runs two fixed commands on the machine, in the terminal it hands over: the key install, and `exit` for the login test |
 | Network | Its own traffic is the status checks: DNS lookups for host names, and one TCP connection to each checked address's SSH port, closed at once without sending anything. Everything else comes from the SSH sessions and browser requests you start |
 | Never | Changes any other line of your SSH config, reads `known_hosts`, stores credentials, changes host-key settings, collects telemetry or needs an AI service |
+
+## Python API
+
+`ssh_workbench.config.load_machines(path)` reads UTF-8 TOML, with or without a
+byte-order mark, and returns a `list[Machine]` in file order. Absent optional
+fields are `None`, except `addresses` and `links`, which are an empty tuple,
+and `export_alias`, which is `False`. `parse_machines(text)` performs the
+same parsing and validation on an existing string. Both report problems
+through `ConfigError`. Neither uses the data to connect, run commands or open
+links. From the repository:
+
+```text
+uv run --locked python -c "from pathlib import Path; from ssh_workbench.config import load_machines; print(load_machines(Path('examples/machines.example.toml')))"
+```
+
+Parsing checks TOML syntax; validation then checks the values against the
+schema. `alias = "--help"` parses as TOML but fails validation at
+`machines[1].alias`, because an alias cannot start with a dash. A missing
+closing quote is a parsing error instead, reported with a line and column.
+Errors identify a field and a one-based position where possible, omit file
+paths, supplied values and unknown key names (unknown-field errors list the
+allowed fields), and stop at the first problem without partial results.

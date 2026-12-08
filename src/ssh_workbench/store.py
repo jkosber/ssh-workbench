@@ -42,6 +42,7 @@ def save_machines(path: Path, machines: Sequence[Machine], expected: str | None)
         except ConfigError as error:
             detail = str(error).removeprefix("configuration: ")
             raise SaveError(f"Could not save the machine file: {detail}.") from None
+    # Text, not the modification time: some synced folders keep the time.
     if current != expected:
         raise FileChangedError("The machine file changed outside Workbench.")
     text = format_machines(machines)
