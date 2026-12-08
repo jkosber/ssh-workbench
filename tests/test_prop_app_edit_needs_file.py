@@ -85,13 +85,15 @@ async def test_without_a_file_location_add_edit_and_delete_never_open(
             if len(app.screen_stack) != 1:
                 problems.append(("opened", key))
                 break
-        else:
-            # The actions themselves refuse too, as a command or a stale
-            # binding could call them.
-            app.action_edit()
-            app.action_delete()
+        # The actions themselves refuse too, as a command or a stale binding
+        # could call them. One at a time: a second screen pushed before the
+        # first has mounted breaks the first.
+        for action in (app.action_edit, app.action_delete):
             if len(app.screen_stack) != 1:
-                problems.append(("opened", "action called"))
+                break
+            action()
+            if len(app.screen_stack) != 1:
+                problems.append(("opened", action.__name__))
         if app.machines != machines:
             problems.append(("changed", "machines"))
         assert problems == []
