@@ -1064,16 +1064,39 @@ def test_guard_rule_follows_shared_builders() -> None:
     assert app_builders(support) == frozenset({"run_app", "start"})
 
 
+# The longest sleep that still counts as one step of a poll, in seconds.
+POLL_STEP = 0.05
+
+
+def short_delay(node: ast.Call) -> bool:
+    """A single literal delay of at most POLL_STEP seconds."""
+    arguments = [*node.args, *[keyword.value for keyword in node.keywords]]
+    return (
+        len(arguments) == 1
+        and isinstance(arguments[0], ast.Constant)
+        and type(arguments[0].value) in (int, float)
+        and 0 <= arguments[0].value <= POLL_STEP
+    )
+
+
 def polling_steps(source: str) -> set[tuple[int, int]]:
-    """Where a call sits inside a while loop that tests a condition: a sleep
-    there is one step of a wait for that condition, not a fixed pause."""
-    return {
-        (node.lineno, node.col_offset)
-        for loop in ast.walk(ast.parse(source))
-        if isinstance(loop, ast.While) and not isinstance(loop.test, ast.Constant)
-        for node in ast.walk(loop)
-        if isinstance(node, ast.Call)
-    }
+    """Calls that are one short step of a wait for something that can change:
+    a statement of their own directly in the body of a while loop whose test
+    calls something, with a short literal delay. Any other sleep in a loop,
+    a counted one or one whose test cannot change, is a fixed pause."""
+    steps = set()
+    for loop in ast.walk(parse(source)):
+        if not isinstance(loop, ast.While) or not any(
+            isinstance(node, ast.Call) for node in ast.walk(loop.test)
+        ):
+            continue
+        for statement in loop.body:
+            node = statement.value if isinstance(statement, ast.Expr) else None
+            if isinstance(node, ast.Await):
+                node = node.value
+            if isinstance(node, ast.Call) and short_delay(node):
+                steps.add((node.lineno, node.col_offset))
+    return steps
 
 
 def fixed_wait_violations(file: str, source: str) -> list[str]:
@@ -1142,6 +1165,65 @@ def test_wait_rule_accepts_yielding_and_bare_pauses() -> None:
 def test_wait_rule_accepts_a_sleep_that_polls_a_condition() -> None:
     source = "import time\nwhile not done():\n    time.sleep(0.01)\n"
     assert fixed_wait_violations("test_x.py", source) == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import asyncio\n\nasync def f():\n"
+        "    while not ready.is_set():\n        await asyncio.sleep(0.05)\n",
+        "import time\nwhile not path.exists() and time.monotonic() < end:\n"
+        "    time.sleep(0.01)\n",
+        "from asyncio import sleep\n\nasync def f():\n"
+        "    while not done():\n        await sleep(0)\n",
+    ],
+)
+def test_wait_rule_accepts_a_short_step_of_a_wait_for_a_call(source: str) -> None:
+    assert fixed_wait_violations("test_x.py", source) == []
+
+
+@pytest.mark.parametrize(
+    ("source", "where"),
+    [
+        # A counted loop: its test calls nothing, so it is a fixed pause.
+        (
+            "import time\nn = 0\nwhile n < 3:\n    n += 1\n    time.sleep(1)\n",
+            "test_x.py:5 in <module>: time.sleep(1)",
+        ),
+        (
+            "import asyncio\n\nasync def f():\n"
+            "    while not False:\n        await asyncio.sleep(2)\n",
+            "test_x.py:5 in f: asyncio.sleep(2)",
+        ),
+        (
+            "import time\nwhile n < 3:\n    time.sleep(0.01)\n",
+            "test_x.py:3 in <module>: time.sleep(0.01)",
+        ),
+        # Too long a step, a delay that is not a literal, a sleep not directly
+        # in the loop.
+        (
+            "import time\nwhile not done():\n    time.sleep(1)\n",
+            "test_x.py:3 in <module>: time.sleep(1)",
+        ),
+        (
+            "import time\nwhile not done():\n    time.sleep(0.06)\n",
+            "test_x.py:3 in <module>: time.sleep(0.06)",
+        ),
+        (
+            "import time\nwhile not done():\n    time.sleep(step)\n",
+            "test_x.py:3 in <module>: time.sleep(step)",
+        ),
+        (
+            "import time\nwhile not done():\n    if late():\n"
+            "        time.sleep(0.01)\n",
+            "test_x.py:4 in <module>: time.sleep(0.01)",
+        ),
+    ],
+)
+def test_wait_rule_reports_a_sleep_that_is_not_a_short_poll(
+    source: str, where: str
+) -> None:
+    assert fixed_wait_violations("test_x.py", source) == [where]
 
 
 @pytest.mark.parametrize(
