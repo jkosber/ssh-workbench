@@ -1179,16 +1179,21 @@ def short_delay(node: ast.Call) -> bool:
 
 # Calls that read a clock or a size. A loop test made only of these ends when
 # time has passed or a count is reached, not when something happens.
-CLOCKS_AND_SIZES = ("len", "monotonic", "perf_counter", "time")
+CLOCKS_AND_SIZES = ("len", "monotonic", "now", "perf_counter", "time")
 
 
 def waits_on_a_call(test: ast.expr) -> bool:
-    """The loop test calls something other than a clock or len."""
-    return any(
-        isinstance(node, ast.Call)
-        and ast.unparse(node.func).rsplit(".", 1)[-1] not in CLOCKS_AND_SIZES
-        for node in ast.walk(test)
-    )
+    """The loop test calls something other than a clock or len. A call that
+    gets the clock, such as asyncio.get_running_loop() before .time(), is part
+    of reading it."""
+    calls = [node for node in ast.walk(test) if isinstance(node, ast.Call)]
+    clocks = [
+        node
+        for node in calls
+        if ast.unparse(node.func).rsplit(".", 1)[-1] in CLOCKS_AND_SIZES
+    ]
+    reading = {id(part) for clock in clocks for part in ast.walk(clock.func)}
+    return any(node not in clocks and id(node) not in reading for node in calls)
 
 
 def polling_steps(source: str) -> set[tuple[int, int]]:
@@ -1287,6 +1292,12 @@ def test_wait_rule_accepts_a_sleep_that_polls_a_condition() -> None:
         "    time.sleep(0.01)\n",
         "from asyncio import sleep\n\nasync def f():\n"
         "    while not done():\n        await sleep(0)\n",
+        # A deadline beside the condition, read from datetime or the loop.
+        "import time\nfrom datetime import datetime\n"
+        "while not path.exists() and datetime.now() < end:\n    time.sleep(0.01)\n",
+        "import asyncio\n\nasync def f():\n"
+        "    while not ready.is_set() and asyncio.get_running_loop().time() < end:\n"
+        "        await asyncio.sleep(0.05)\n",
     ],
 )
 def test_wait_rule_accepts_a_short_step_of_a_wait_for_a_call(source: str) -> None:
@@ -1342,6 +1353,18 @@ def test_wait_rule_accepts_a_short_step_of_a_wait_for_a_call(source: str) -> Non
         (
             "import time\nwhile n < len(xs):\n    n += 1\n    time.sleep(0.05)\n",
             "test_x.py:4 in <module>: time.sleep(0.05)",
+        ),
+        # The same, read from datetime, or from the loop a call gets.
+        (
+            "import time\nfrom datetime import datetime\n"
+            "while datetime.now() < end:\n    time.sleep(0.01)\n",
+            "test_x.py:4 in <module>: time.sleep(0.01)",
+        ),
+        (
+            "import asyncio\n\nasync def f():\n"
+            "    while asyncio.get_running_loop().time() < end:\n"
+            "        await asyncio.sleep(0.05)\n",
+            "test_x.py:5 in f: asyncio.sleep(0.05)",
         ),
     ],
 )
