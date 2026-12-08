@@ -225,21 +225,31 @@ def check_wrap_url() -> None:
     gaps = [
         max(width, 2) - len(text.partition("://")[0]) for text, width, _ in slash_starts
     ]
-    print(f"  largest width - len(scheme) with a slash start: {max(gaps)}")
+    if gaps:
+        print(f"  largest width - len(scheme) with a slash start: {max(gaps)}")
     name = "wrap-url-scheme-slashes-from-scheme-plus-3"
     above = [found for found, gap in zip(slash_starts, gaps) if gap >= 3]
     if above:
         text, width, lines = above[0]
         report("REFUTED", name, f"wrap_url({text!r}, {width}) == {lines!r}")
-    else:
+        return
+    # A stricter wrap_url can leave none at len(scheme) + 2, or none at all.
+    if 2 in gaps:
         text, width, lines = slash_starts[gaps.index(2)]
-        report(
-            "BOUNDED",
-            name,
-            "same domain: no line starts at a leading scheme's slash from width "
-            f"len(scheme) + 3; {len(slash_starts)} below it do, such as "
-            f"wrap_url({text!r}, {width}) == {lines!r} at len(scheme) + 2",
+        below = (
+            f"{len(slash_starts)} below it do, such as "
+            f"wrap_url({text!r}, {width}) == {lines!r} at len(scheme) + 2"
         )
+    elif slash_starts:
+        below = f"{len(slash_starts)} below it do, none at len(scheme) + 2"
+    else:
+        below = "none below it does either"
+    report(
+        "BOUNDED",
+        name,
+        "same domain: no line starts at a leading scheme's slash from width "
+        f"len(scheme) + 3; {below}",
+    )
 
 
 # A heart that a variation selector widens to two cells, a combining accent,
