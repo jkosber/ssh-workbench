@@ -103,6 +103,7 @@ async def test_a_highlight_after_the_screens_are_gone_is_ignored() -> None:
                 app.post_message(
                     ListView.Highlighted(machine_list, machine_list.highlighted_child)
                 )
+                app.exit()
         except ScreenStackError as error:
             pytest.fail(f"a highlight after the screens were gone raised: {error}")
         assert app.return_code == 0
