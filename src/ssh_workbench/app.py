@@ -112,6 +112,9 @@ from ssh_workbench.store import (
 # Seconds between status rounds; the timer never runs ssh -G.
 STATUS_INTERVAL = 30.0
 ANIMATION_TICK = 0.2
+# Seconds before keys held after Ctrl+S in the form are let go when Ctrl+S
+# never comes back up; it comes back within milliseconds otherwise.
+KEY_HOLD_LIMIT = 1.0
 SPINNER = "▖▘▝▗"
 _NO_HANDOFF = "Cannot hand off this terminal. Run SSH Workbench in a local terminal."
 
@@ -1970,12 +1973,19 @@ class SSHWorkbenchApp(App[None]):
                 self._held_keys.append(event)
                 return
             if event.key == "ctrl+s" and isinstance(self.screen, MachineForm):
-                self._held_keys = []
+                held: list[events.Key] = []
+                self._held_keys = held
+
+                def backstop() -> None:
+                    # Only this hold: a later one has a list of its own.
+                    if self._held_keys is held:
+                        self._release_keys()
+
+                self.set_timer(KEY_HOLD_LIMIT, backstop)
             elif self._rebuilding and len(self.screen_stack) == 1:
                 # The rebuild removes the focused list before a key sent to
                 # it reaches the bindings. Quitting is the one action on.
-                active = self.screen.active_bindings.get(event.key)
-                if active is not None and active.binding.action == "quit":
+                if self._quits(event):
                     await self.run_action("quit")
                     return
         await super().on_event(event)
@@ -1988,14 +1998,21 @@ class SSHWorkbenchApp(App[None]):
 
     def _release_after_form(self, screen: object) -> None:
         # A Ctrl+S read after a key that closes the form, such as Escape, may
-        # never come back up from the closed form.
+        # never come back up from the closed form. That Ctrl+S saved nothing,
+        # so the keys after it do what they would without it: on the browser
+        # a key sent with the form still open is lost, and only quitting acts.
         if not isinstance(screen, MachineForm):
-            self._release_keys()
+            self._release_keys(quit_only=True)
 
-    def _release_keys(self) -> None:
+    def _quits(self, key: events.Key) -> bool:
+        active = self.screen.active_bindings.get(key.key)
+        return active is not None and active.binding.action == "quit"
+
+    def _release_keys(self, quit_only: bool = False) -> None:
         held, self._held_keys = self._held_keys, None
         for key in held or ():
-            self.post_message(events.Key(key.key, key.character))
+            if not quit_only or self._quits(key):
+                self.post_message(events.Key(key.key, key.character))
 
     def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
         if action == "toggle_key_panel":
