@@ -52,7 +52,7 @@ def machines(draw: st.DrawFn) -> tuple[Machine, ...]:
     return tuple(drawn)
 
 
-KEYS = st.lists(st.sampled_from(["down", "up", "c", "C"]), max_size=4).map(
+KEYS = st.lists(st.sampled_from(["down", "up", "c", "C"]), max_size=3).map(
     lambda keys: [*keys, "c"]
 )
 

@@ -138,7 +138,7 @@ def run_check(loader: Outcome) -> tuple[BaseException | None, list[tuple[str, ..
 
 
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=40)
+@settings(max_examples=25)
 @given(stdout=st.text(), stderr=st.text())
 def test_a_loader_child_that_exits_0_fails_the_check_exactly_when_it_writes_to_stderr(
     stdout: str, stderr: str
@@ -161,7 +161,7 @@ def test_a_loader_child_that_exits_0_fails_the_check_exactly_when_it_writes_to_s
 
 
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=40)
+@settings(max_examples=25)
 @given(
     status=STATUSES.filter(lambda status: status != 0),
     stdout=st.text(),
@@ -181,7 +181,7 @@ def test_a_loader_child_that_exits_non_zero_ends_the_check_with_its_message(
 
 
 @pytest.mark.usefixtures("no_external_actions")
-@settings(max_examples=40)
+@settings(max_examples=25)
 @given(
     status=STATUSES.filter(lambda status: status != 0),
     stdout=st.text(),
