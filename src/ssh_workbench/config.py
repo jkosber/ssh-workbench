@@ -443,6 +443,10 @@ def _links(entry: dict[str, object], location: str) -> tuple[Link, ...]:
             raise ConfigError(f"{where}: expected a link table")
         _check_fields(value, {"name", "url"}, where)
         name = _string(value, "name", where)
+        # The form's links box holds one link per line and splits its text where
+        # str.splitlines does, as Textual's TextArea does.
+        if name.splitlines() != [name]:
+            raise ConfigError(f"{where}.name: expected one line, without line breaks")
         # Names identify the link picker's entries.
         if name in names:
             raise ConfigError(

@@ -45,6 +45,9 @@ Changes by release, newest first. Version numbers follow the policy in
 - In the machine form, Ctrl+S saves what was typed just before it. Before,
   when the keys arrived together, the save read the fields as they were
   before those keys.
+- A link name with a line break, such as a carriage return or a Unicode line
+  separator, no longer loads. Before, it loaded, but the form, which holds
+  one link per line, could not save the machine back unchanged.
 
 ## 0.4.1 - 2026-11-24
 

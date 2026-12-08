@@ -131,7 +131,7 @@ kinds.
 | Address | A hostname made of letters, digits, hyphens and underscores between dots, an IPv4 address, or an IPv6 address without brackets or a `%` zone |
 | `user` | Starts with an ASCII letter, digit or underscore; only ASCII letters, digits, dots, underscores and hyphens |
 | `key` | An absolute path, or one starting with `~/` (or `~\`) inside your home folder. On Windows, use single quotes so backslashes stay literal: `key = 'C:\Users\you\.ssh\id_ed25519_lab'`. No double quotes, `%` or `${`, because SSH would read them as substitutions, and not the `.pub` file. A path without `~` belongs to the system it is written for: on the other system **K** refuses it, so a machine file shared between Windows and Linux should use `~/`. After `~/`, no `..` or `.` part, no part that starts like a drive (`D:name`) and no doubled or trailing separator. A path that names only a root, or ends in `..`, is refused |
-| Link `name` | Any text with at least one non-space character, unique within the machine |
+| Link `name` | One line of text with at least one non-space character, unique within the machine. Spaces around it are dropped when the form saves |
 | Link `url` | An absolute `http://` or `https://` URL without a username or password |
 
 These rules keep every value a single safe argument: nothing can start with
