@@ -105,8 +105,10 @@ async def test_every_write_over_comments_follows_the_warning(
             form.query_one("#form-name", Input).value = "Web"
             form.query_one("#form-alias", Input).value = "web-host"
             shown = ""
-            # The steps, then Ctrl+S until the save goes through.
-            for edit in [*steps, *[("save",)] * 3]:
+            # The steps, then Ctrl+S until the save goes through. Four presses at
+            # most: a warning about the loaded file, a refusal because the file
+            # changed, a warning about the new file, the save.
+            for edit in [*steps, *[("save",)] * 4]:
                 if edit[0] != "save":
                     on_disk = path.read_text(encoding="utf-8")
                     path.write_text(outside_text(edit, on_disk), encoding="utf-8")
@@ -119,6 +121,6 @@ async def test_every_write_over_comments_follows_the_warning(
                     break
                 shown = str(form.query_one("#form-message").content)
             else:
-                pytest.fail(f"three presses did not save; the form says {shown!r}")
+                pytest.fail(f"four presses did not save; the form says {shown!r}")
             await wait_for(pilot, lambda: len(app.screen_stack) == 1)
             assert [m.id for m in parse_machines(path.read_text("utf-8"))][-1] == "web"
