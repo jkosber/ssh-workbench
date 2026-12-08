@@ -958,9 +958,21 @@ def called_names(node: ast.AST) -> set[str]:
     }
 
 
+def parameter_names(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """A function's parameters: for a test or a fixture, the fixtures it takes."""
+    arguments = node.args
+    return {
+        a.arg for a in [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs]
+    }
+
+
 def builds_app(node: ast.AST, builders: frozenset[str]) -> bool:
-    """Whether code constructs SSHWorkbenchApp itself or calls a builder."""
-    return not called_names(node).isdisjoint({"SSHWorkbenchApp", *builders})
+    """Whether code constructs SSHWorkbenchApp itself, calls a builder or, as a
+    test or a fixture, takes a builder fixture."""
+    used = called_names(node)
+    if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+        used |= parameter_names(node)
+    return not used.isdisjoint({"SSHWorkbenchApp", *builders})
 
 
 def app_builders(source: str, known: frozenset[str] = frozenset()) -> frozenset[str]:
@@ -971,7 +983,10 @@ def app_builders(source: str, known: frozenset[str] = frozenset()) -> frozenset[
         for node in parse(source).body
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
     ]
-    called = {function.name: called_names(function) for function in functions}
+    called = {
+        function.name: called_names(function) | parameter_names(function)
+        for function in functions
+    }
     builders = frozenset(known)
     while True:
         targets = {"SSHWorkbenchApp", *builders}
@@ -1004,12 +1019,7 @@ def unguarded_app_tests(
             and builds_app(node, builders)
         ):
             continue
-        arguments = node.args
-        parameters = [
-            a.arg
-            for a in [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs]
-        ]
-        if GUARD not in parameters and not any(
+        if GUARD not in parameter_names(node) and not any(
             requests_guard(decorator) for decorator in node.decorator_list
         ):
             found.append(f"{file}:{node.lineno}: {node.name} without {GUARD}")
@@ -1054,6 +1064,22 @@ def test_guard_rule_reports_an_unguarded_test() -> None:
     other_mark = guarded.replace("no_external_actions", "no_app_connections")
     assert unguarded_app_tests("test_x.py", other_mark) == [
         "test_x.py:5: test_c without no_external_actions"
+    ]
+
+
+def test_guard_rule_follows_fixtures_that_build_the_app() -> None:
+    source = (
+        "import pytest\n\n"
+        "@pytest.fixture\ndef app():\n    return SSHWorkbenchApp([])\n\n"
+        "@pytest.fixture\ndef started(app):\n    return app\n\n"
+        "async def test_a(app):\n    assert app\n\n"
+        "async def test_b(started):\n    assert started\n\n"
+        "async def test_c(app, no_external_actions):\n    assert app\n\n"
+        "def test_d(tmp_path):\n    assert tmp_path\n"
+    )
+    assert unguarded_app_tests("test_x.py", source) == [
+        "test_x.py:11: test_a without no_external_actions",
+        "test_x.py:14: test_b without no_external_actions",
     ]
 
 
