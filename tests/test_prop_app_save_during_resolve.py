@@ -31,7 +31,7 @@ from ssh_workbench.app import (
     StatusSymbol,
 )
 from ssh_workbench.config import Machine, format_machines
-from ssh_workbench.status import AliasTarget, State, check_machine
+from ssh_workbench.status import AliasTarget, MachineStatus, State, check_machine
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("no_external_actions")]
 
@@ -45,6 +45,9 @@ ANSWERS = (
     AliasTarget(CLOSED, 22, proxied=False, user="dev"),
     AliasTarget(OPEN, 22, proxied=True, user="dev"),
 )
+
+
+WAITS = MachineStatus(State.UNKNOWN, reason="press R to resolve this alias")
 
 
 def port_open(host: str, port: int) -> bool:
@@ -168,10 +171,12 @@ async def drive(setup, data, phase: str) -> None:
         app = DirectApp(
             machines, config_path=path, file_text=text, checker=Checker(targets)
         )
-        # The model: aliases missing now, and those with a record from a run
-        # when they were listed.
+        # The model: aliases missing now, those with a record from a run when
+        # they were listed, and those kept by a save while no review ran: they
+        # wait for R, as an alias ssh -G has never answered for.
         missing: set[str] = set()
         remembered = set(recorded)
+        waiting: set[str] = set()
 
         def reviewing() -> bool:
             return any(is_review(job) for job in jobs)
@@ -180,6 +185,8 @@ async def drive(setup, data, phase: str) -> None:
             nonlocal missing
             job = jobs.pop(index)
             if is_review(job):
+                # The review's round runs ssh -G for every alias not missing.
+                waiting.clear()
                 missing = {
                     m.alias
                     for m in machines
@@ -200,9 +207,12 @@ async def drive(setup, data, phase: str) -> None:
         def save(index: int) -> None:
             alias = machines[index].alias
             if alias in missing:
-                # Saving keeps the alias; the review running now forgets it.
+                # Saving keeps the alias; a review running now forgets it too,
+                # and without one the alias waits for R.
                 missing.discard(alias)
                 remembered.discard(alias)
+                if not reviewing():
+                    waiting.add(alias)
             # What a save from the form does to the checks, without rewriting
             # the file and rebuilding the panes (slow): it keeps a missing
             # alias, then starts a round that does not resolve.
@@ -247,14 +257,7 @@ async def drive(setup, data, phase: str) -> None:
                 elif step == "r":
                     await press_r()
                 else:
-                    # A missing alias is saved only while a review runs.
-                    savable = [
-                        i
-                        for i, m in enumerate(machines)
-                        if m.alias not in missing or reviewing()
-                    ]
-                    if savable:
-                        save(data.draw(st.sampled_from(savable), label="save"))
+                    save(data.draw(st.sampled_from(everyone), label="save"))
             while jobs:
                 run(data.draw(st.integers(0, len(jobs) - 1), label="job"))
             # Every review and ssh -G has reported: R is offered again.
@@ -266,6 +269,8 @@ async def drive(setup, data, phase: str) -> None:
                     continue
                 target = targets.get(machine.alias) if machine.alias else None
                 status = check_machine(machine, target, port_open)
+                if machine.alias in waiting:
+                    status = WAITS
                 assert app._status_of(machine) == status, machine
                 expected.append(status.state)
             assert [w.state for w in app.query(StatusSymbol)] == expected
