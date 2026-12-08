@@ -10,7 +10,6 @@ import base64
 import os
 import re
 import shlex
-import shutil
 import struct
 import subprocess
 import tempfile
@@ -19,6 +18,7 @@ from pathlib import Path
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from support import posix_shell
 
 from ssh_workbench import keys
 from ssh_workbench.config import is_valid_machine_id
@@ -160,16 +160,6 @@ def test_the_windows_command_decodes_to_the_script_with_the_key_once(
     script = base64.b64decode(encoded, validate=True).decode("utf-16-le")
     assert script == _WINDOWS_SCRIPT.replace("@KEY@", key.line)
     assert script.count(f"\n$key = '{key.line}'\n") == 1
-
-
-def posix_shell() -> str:
-    found = shutil.which("sh")
-    if found is None and os.name == "nt":
-        git_shell = Path(os.environ.get("ProgramFiles", "C:\\Program Files"))
-        git_shell = git_shell / "Git" / "bin" / "sh.exe"
-        found = str(git_shell) if git_shell.is_file() else None
-    assert found is not None, "A POSIX sh is needed to run the install command"
-    return found
 
 
 def install(home: Path, key: PublicKey) -> str:

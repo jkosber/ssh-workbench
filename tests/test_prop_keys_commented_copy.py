@@ -19,6 +19,7 @@ from pathlib import Path
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from support import posix_shell
 
 from ssh_workbench.keys import (
     KEY_TYPES,
@@ -116,16 +117,6 @@ def expected_file(old: bytes | None, key: PublicKey, newline: bytes) -> bytes:
     if old and not old.endswith(b"\n"):
         old += newline
     return old + key.line.encode() + newline
-
-
-def posix_shell() -> str:
-    found = shutil.which("sh")
-    if found is None and os.name == "nt":
-        git_shell = Path(os.environ.get("ProgramFiles", "C:\\Program Files"))
-        git_shell = git_shell / "Git" / "bin" / "sh.exe"
-        found = str(git_shell) if git_shell.is_file() else None
-    assert found is not None, "A POSIX sh is needed to run the install command"
-    return found
 
 
 @settings(max_examples=40)

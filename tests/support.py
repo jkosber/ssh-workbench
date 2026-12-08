@@ -2,6 +2,8 @@
 
 import asyncio
 import importlib.util
+import os
+import shutil
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import Mock
@@ -61,6 +63,17 @@ async def wait_for(pilot, predicate) -> None:
     async with asyncio.timeout(5):
         while not predicate():
             await pilot.pause()
+
+
+def posix_shell() -> str:
+    """A POSIX sh: the one on PATH, else Git for Windows' sh.exe."""
+    found = shutil.which("sh")
+    if found is None and os.name == "nt":
+        git_shell = Path(os.environ.get("ProgramFiles", "C:\\Program Files"))
+        git_shell = git_shell / "Git" / "bin" / "sh.exe"
+        found = str(git_shell) if git_shell.is_file() else None
+    assert found is not None, "A POSIX sh is needed to run the install command"
+    return found
 
 
 def footer_ready(app) -> bool:

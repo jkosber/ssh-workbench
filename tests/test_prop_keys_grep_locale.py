@@ -9,7 +9,6 @@ runs the real command with sh against its own temporary home.
 import base64
 import os
 import re
-import shutil
 import struct
 import subprocess
 import tempfile
@@ -17,6 +16,7 @@ from pathlib import Path
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from support import posix_shell
 
 from ssh_workbench.keys import PublicKey, posix_install_command
 
@@ -73,10 +73,8 @@ def has_active_copy(text: bytes, blob: str) -> bool:
 
 
 def install(home: Path, key: PublicKey, env: dict[str, str]) -> str:
-    sh = shutil.which("sh")
-    assert sh is not None, "A POSIX sh is needed to run the install command"
     result = subprocess.run(
-        [sh, "-c", posix_install_command(key)],
+        [posix_shell(), "-c", posix_install_command(key)],
         env={**os.environ, "HOME": home.as_posix(), **env},
         capture_output=True,
         timeout=30,
