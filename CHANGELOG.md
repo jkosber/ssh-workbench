@@ -27,6 +27,9 @@ Changes by release, newest first. Version numbers follow the policy in
   Before, a form feed, a carriage return inside the line or a Unicode space
   also split them, so part of an `Include` path could be read as a file of its
   own.
+- In the link list, Enter opens the link that Up or Down typed just before it
+  reached. Before, when the keys arrived together, Enter opened the link
+  highlighted before the move.
 
 ## 0.4.1 - 2026-11-24
 

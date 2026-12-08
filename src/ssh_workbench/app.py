@@ -332,6 +332,10 @@ def link_prompt(name: str, url: str, width: int | None, on: bool) -> Content:
 class LinkOptions(OptionList):
     """A machine's links, each a name over its URL, rebuilt for the list's width."""
 
+    # OptionList's own Enter delivers its choice as a later message, which a
+    # key typed after Enter could overtake; the picker chooses at once instead.
+    BINDINGS = [Binding("enter", "screen.choose", "Open", show=False)]
+
     def __init__(self, links: Sequence[Link], id: str | None = None) -> None:
         self._links = [
             (_display_text(link.name), _display_text(link.url)) for link in links
@@ -381,12 +385,12 @@ class LinkPicker(WorkbenchModal[Link | None]):
     """Choose one of a machine's links; Escape cancels without opening anything."""
 
     # A modal screen hides the app's bindings, so Q and Ctrl+Q are repeated here.
-    # Enter and Escape are priority bindings, handled in the order they arrive.
-    # Otherwise OptionList delivers Enter's choice as a later message, and a
-    # key typed right after it could overtake the choice.
+    # Enter and Escape are not priority bindings: those run when the app reads
+    # the key, before a move read just ahead of them has reached the list. Keys
+    # reach these bindings in the order they arrive, and the first answer wins.
     BINDINGS = [
-        Binding("enter", "choose", "Open", priority=True),
-        Binding("escape", "cancel", "Cancel", priority=True),
+        Binding("enter", "choose", "Open"),
+        Binding("escape", "cancel", "Cancel"),
         Binding("q,Q", "app.quit", "Quit"),
         Binding("ctrl+q", "app.quit", "Quit", show=False),
     ]
