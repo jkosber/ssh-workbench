@@ -191,10 +191,37 @@ NETWORK = (
 )
 # status.py is Workbench's only network code: TCP port checks.
 NETWORK_MODULES = frozenset({"status.py"})
+# Event loop methods that connect, listen or look a host up. Code reaches them
+# through a loop object, which no import names, so they are found by name.
+LOOP_NETWORK = frozenset(
+    {
+        "create_connection",
+        "create_datagram_endpoint",
+        "create_server",
+        "create_unix_connection",
+        "create_unix_server",
+        "connect_accepted_socket",
+        "sock_connect",
+        "getaddrinfo",
+        "getnameinfo",
+    }
+)
 
 
 def network_violations(sources: dict[str, str]) -> list[str]:
-    return uses(sources, lambda name: names_any(name, NETWORK), NETWORK_MODULES)
+    found = uses(sources, lambda name: names_any(name, NETWORK), NETWORK_MODULES)
+    for file, source in sources.items():
+        if file in NETWORK_MODULES:
+            continue
+        for scope, _, node, name in calls(source):
+            if (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr in LOOP_NETWORK
+                and not (name and names_any(name, NETWORK))
+            ):
+                where = place(file, node.lineno, scope)
+                found.append(f"{where}: {ast.unparse(node.func)}")
+    return found
 
 
 def test_only_status_uses_the_network() -> None:
@@ -220,6 +247,28 @@ def test_network_rule_reports_network_code_outside_status(
     found = network_violations({"app.py": source, "status.py": source})
     assert found and all(item.startswith("app.py:") for item in found)
     assert any(item.endswith(f": {name}") for item in found), found
+
+
+def test_network_rule_reports_an_event_loop_connection() -> None:
+    source = (
+        "import asyncio\n\nasync def f(loop, s, P):\n"
+        "    await asyncio.get_running_loop().create_connection(P, 'h', 1)\n"
+        "    await loop.sock_connect(s, ('h', 1))\n"
+        "    await loop.getaddrinfo('h', 1)\n"
+    )
+    assert network_violations({"app.py": source, "status.py": source}) == [
+        "app.py:4 in f: asyncio.get_running_loop().create_connection",
+        "app.py:5 in f: loop.sock_connect",
+        "app.py:6 in f: loop.getaddrinfo",
+    ]
+
+
+def test_network_rule_reports_a_socket_call_once() -> None:
+    source = "import socket\nsocket.create_connection(('h', 1))\n"
+    assert network_violations({"app.py": source}) == [
+        "app.py:1 in <module>: socket",
+        "app.py:2 in <module>: socket.create_connection",
+    ]
 
 
 def test_network_rule_reports_a_use_through_an_alias() -> None:
