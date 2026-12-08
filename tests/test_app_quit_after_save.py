@@ -7,6 +7,7 @@ as it does one key at a time. A letter after Ctrl+S is not typed into the
 closed form. Fictional machines in tmp_path only.
 """
 
+import contextlib
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -133,5 +134,76 @@ async def test_q_after_a_ctrl_s_that_escape_made_moot_still_quits(
         )
         quitting = app.return_code
     assert quitting == 0
+    assert saves.call_count == 0
+    assert parse_machines(path.read_text(encoding="utf-8")) == [GARDEN]
+
+
+@pytest.mark.parametrize("key", ["x", "e", "a"])
+async def test_a_browser_key_after_a_ctrl_s_that_escape_made_moot_does_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: str
+) -> None:
+    """Escape closes the form before Ctrl+S reaches it: a browser key after
+    them opens nothing, as when Escape and the key arrive without Ctrl+S."""
+    path = tmp_path / "machines.toml"
+    text = format_machines((GARDEN,))
+    path.write_text(text, encoding="utf-8")
+    saves = counted_saves(monkeypatch)
+    app = SSHWorkbenchApp(parse_machines(text), config_path=path, file_text=text)
+    async with app.run_test() as pilot:
+        await pilot.press("a")
+        await wait_for(pilot, lambda: showing(app, MachineForm))
+        form = app.screen
+        form.query_one("#form-id", Input).value = "web"
+        form.query_one("#form-name", Input).value = "Web"
+        form.query_one("#form-alias", Input).value = "web-host"
+        await pilot.pause()
+        for sent in ["escape", "ctrl+s", key]:
+            app.post_message(events.Key(sent, CHARACTERS.get(sent, sent)))
+        # The form has closed; the key is handled by the time the browser has
+        # had its own key handled after it, or has opened a screen.
+        await wait_for(pilot, lambda: form not in app.screen_stack)
+        app.post_message(events.Key("question_mark", "?"))
+        await wait_for(
+            pilot, lambda: bool(app.query(KeyHelp)) or len(app.screen_stack) > 1
+        )
+        screens = [type(screen).__name__ for screen in app.screen_stack]
+    assert screens == ["Screen"]
+    assert saves.call_count == 0
+    assert parse_machines(path.read_text(encoding="utf-8")) == [GARDEN]
+
+
+async def test_keys_held_after_a_ctrl_s_that_never_comes_back_still_arrive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A field that keeps Ctrl+S to itself, a stand-in for a widget that
+    would: the keys held after Ctrl+S still arrive, in order, and Ctrl+Q
+    quits."""
+    original = Input._on_key
+
+    async def keeps_ctrl_s(self: Input, event: events.Key) -> None:
+        if event.key == "ctrl+s":
+            event.stop()
+            return
+        await original(self, event)
+
+    monkeypatch.setattr(Input, "_on_key", keeps_ctrl_s)
+    path = tmp_path / "machines.toml"
+    text = format_machines((GARDEN,))
+    path.write_text(text, encoding="utf-8")
+    saves = counted_saves(monkeypatch)
+    app = SSHWorkbenchApp(parse_machines(text), config_path=path, file_text=text)
+    async with app.run_test() as pilot:
+        await pilot.press("a")
+        await wait_for(pilot, lambda: showing(app, MachineForm))
+        typed = app.screen.query_one("#form-id", Input)
+        assert app.focused is typed
+        for key in ["w", "e", "b", "ctrl+s", "x", "ctrl+q"]:
+            app.post_message(events.Key(key, CHARACTERS.get(key, key)))
+        # A hold that never ends leaves the app running: the wait ends at its
+        # bound and the assertions below say so.
+        with contextlib.suppress(TimeoutError):
+            await wait_for(pilot, lambda: app.return_code is not None)
+        quitting = app.return_code
+    assert (quitting, typed.value) == (0, "webx")
     assert saves.call_count == 0
     assert parse_machines(path.read_text(encoding="utf-8")) == [GARDEN]
