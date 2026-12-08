@@ -33,6 +33,12 @@ Changes by release, newest first. Version numbers follow the policy in
 - K no longer offers to create a key when a dangling symbolic link already
   has the new key's name or its `.pub` name. Before, Create was offered and
   `ssh-keygen` was pointed at the link.
+- Two saves in a row no longer end Workbench with an error or show another
+  machine's details. Before, the list the first save had replaced could still
+  report a highlighted row once the second save was done.
+- A machine-list highlight that reaches Workbench after its screens are
+  closed, as it quits, is ignored. Before, it ended Workbench with a
+  traceback.
 
 ## 0.4.1 - 2026-11-24
 

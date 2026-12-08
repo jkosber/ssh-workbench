@@ -1378,6 +1378,10 @@ class SSHWorkbenchApp(App[None]):
             self.set_interval(ANIMATION_TICK, self._tick_animation)
 
     def on_list_view_highlighted(self, event: ListView.Highlighted) -> None:
+        # A highlight reaches the app one parent at a time, so it can come from
+        # a list a save has replaced since, or arrive after the screens are gone.
+        if not self.screen_stack or event.list_view is not self._machine_list():
+            return
         self._update_armed = None
         self.refresh_bindings()
         index = event.list_view.index
