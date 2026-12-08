@@ -3,8 +3,8 @@
 When run_test tears the app down, Textual turns `is_running` False and then
 removes the screens one widget at a time while the app's timers still fire.
 For any machines, any animation level and any run of timer rounds and
-animation ticks, fired at any step of that removal, no round starts, the
-spinner frame does not move and nothing raises.
+animation ticks with at least one tick, fired at any step of that removal, no
+round starts, the spinner frame does not move and nothing raises.
 """
 
 import threading
@@ -63,6 +63,14 @@ def direct_machines(draw: st.DrawFn) -> tuple[Machine, ...]:
     )
 
 
+# Every run holds a tick, so even the gate's few examples reach the spinner.
+FIRED = st.lists(st.sampled_from(["round", "tick"]), max_size=5).flatmap(
+    lambda fired: st.integers(0, len(fired)).map(
+        lambda at: [*fired[:at], "tick", *fired[at:]]
+    )
+)
+
+
 # The gate caps the examples to keep the suite fast; any other profile,
 # --hypothesis-profile=explore among them, draws its own count.
 GATE = settings.get_current_profile_name() == "gate"
@@ -74,7 +82,7 @@ GATE = settings.get_current_profile_name() == "gate"
     machines=direct_machines(),
     open_hosts=st.frozensets(st.sampled_from(ADDRESSES)),
     level=st.sampled_from(["full", "basic"]),
-    fired=st.lists(st.sampled_from(["round", "tick"]), min_size=1, max_size=6),
+    fired=FIRED,
     step=st.integers(0, 8),
 )
 async def test_timers_fired_during_shutdown_change_nothing(
