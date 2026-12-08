@@ -368,7 +368,8 @@ async def test_the_real_form_reads_and_refills_like_the_model() -> None:
     """Two checks on one screen, so the app starts once: the real form answers
     as FormValues does for the same values, and an unchanged edit keeps the
     machine when its link names are ones the one-line-per-link box can hold
-    (test_open_forms.py has the ones it cannot)."""
+    (test_config_link_name_line_break.py: a name with a line break does not
+    load, and the form drops a name's outer spaces)."""
     app = Host()
     async with app.run_test(size=(80, 24)) as pilot:
         form = await push(app, pilot, new_form())

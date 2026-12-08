@@ -504,6 +504,48 @@ EDIT_LINKS = (
 )
 URL = "https://docs.example/"
 EDIT_NAMES = ("Box", " Box ", "Box\nsecond line")
+# Every character at which str.splitlines ends a line.
+LINE_BREAKS = "\n\x0b\x0c\r\x1c\x1d\x1e\x85\u2028\u2029"
+# Outer spaces (ASCII, tab, ideographic, a control str.strip drops) and two
+# characters that stay.
+LINK_NAME_ALPHABET = " \t\u3000\x1fa."
+
+
+def link_name_loads(name: str) -> bool:
+    machine = Machine("lab", "Lab", alias="lab-host", links=(Link(name, URL),))
+    try:
+        parse_machines(format_machines([machine]))
+    except ConfigError:
+        return False
+    return True
+
+
+def link_name_line_breaks() -> None:
+    """The loader refuses a link name exactly where the links box would end
+    a line: Textual's Document on the text it is given, and the form's
+    str.splitlines on the text it reads back."""
+    failures = []
+    count = 0
+    for code in range(sys.maxunicode + 1):
+        if 0xD800 <= code <= 0xDFFF:
+            continue
+        count += 1
+        name = f"a{chr(code)}b"
+        box = len(Document(name).lines) > 1
+        form = len(name.splitlines()) > 1
+        if not box == form == (not link_name_loads(name)):
+            failures.append(f"U+{code:04X}: box {box}, form {form}")
+    found = "".join(c for c in LINE_BREAKS if not link_name_loads(f"a{c}b"))
+    if found != LINE_BREAKS:
+        failures.append(f"refused {found!r}")
+    report(
+        "PROVED",
+        "loader-refuses-the-link-boxs-line-breaks",
+        f"every code point but surrogates ({count}) between two letters: refused "
+        "exactly when Textual's Document and str.splitlines end a line there, "
+        f"at {LINE_BREAKS!r}",
+        failures,
+    )
 
 
 def edit_catalogue() -> Iterator[Machine]:
@@ -542,22 +584,31 @@ async def edit_round_trip(app, pilot) -> None:
         await form.recompose()
         if form._check() != (machine, None, "") and len(failures) < 5:
             failures.append(f"{machine}: {form._check()}")
-    # docs/guide.md: a link name is "any text with at least one non-space
-    # character", and the form "checks each value with the same rules as the
-    # file". One link per line, each line stripped, cannot hold these.
-    open_failures = []
-    for name in ("0\r", " Docs", "Docs\u2028v2"):
+    # docs/guide.md: a link name is one line, and the form drops the spaces
+    # around it when it saves. A name the loader reads comes back from an
+    # unchanged edit as it was, but for those spaces.
+    name_failures = []
+    names = 0
+    for name in ("0\r", " Docs", "Docs\u2028v2", *words(LINK_NAME_ALPHABET, 3)):
+        if not link_name_loads(name):
+            if name.strip() and name.splitlines() == [name]:
+                name_failures.append(f"link name {name!r} does not load")
+            continue
+        names += 1
         machine = Machine("lab", "Lab", alias="lab-host", links=(Link(name, URL),))
         form.machine = machine
         await form.recompose()
-        if form._check() != (machine, None, ""):
-            open_failures.append(f"link name {name!r} gives {form._check()}")
+        kept = Machine("lab", "Lab", alias="lab-host", links=(Link(name.strip(), URL),))
+        if form._check() != (kept, None, ""):
+            name_failures.append(f"link name {name!r} gives {form._check()}")
     app.pop_screen()
     report(
         "BOUNDED",
-        "unchanged-edit-keeps-any-link-name",
-        "link names '0\\r', ' Docs' and 'Docs\\u2028v2', all loader-valid",
-        open_failures,
+        "unchanged-edit-keeps-a-link-name-but-its-outer-spaces",
+        f"the {names} loadable names among '0\\r', ' Docs', 'Docs\\u2028v2' and "
+        f"every string up to length 3 over {LINK_NAME_ALPHABET!r}: saved "
+        "stripped, the rest as it was",
+        name_failures,
     )
     report(
         "BOUNDED",
@@ -585,6 +636,7 @@ def main() -> int:
         os.environ[name] = os.path.join(home, name.lower())
     port_entry()
     field_rules()
+    link_name_line_breaks()
     crosshair_port(60)
     asyncio.run(on_screen())
     return 1 if REFUTED else 0
