@@ -322,6 +322,9 @@ SUBPROCESS_CALLS = (
     "subprocess.check_output",
 )
 SEQUENCE_TYPES = ("list", "tuple", "Sequence", "collections.abc.Sequence")
+# These run their command through a shell whatever they are given, so they are
+# reported wherever they appear, in the subprocess modules too.
+SHELL_CALLS = ("subprocess.getoutput", "subprocess.getstatusoutput")
 
 
 def is_argument_list(argument: ast.expr, function: ast.AST | None) -> bool:
@@ -372,6 +375,10 @@ def subprocess_call_violations(sources: dict[str, str]) -> list[str]:
                     getattr(key, "value", None) for key in splat.keys
                 ]:
                     found.append(f"{where}: {name} with shell in **kwargs")
+    found += [
+        f"{item} always runs a shell"
+        for item in uses(sources, lambda name: name in SHELL_CALLS)
+    ]
     return found
 
 
@@ -407,6 +414,29 @@ def test_subprocess_rule_reports_strings_and_shells(call: str, problem: str) -> 
     found = subprocess_call_violations({"ssh.py": source})
     assert len(found) == 1 and found[0].startswith("ssh.py:5 in launch: ")
     assert found[0].endswith(problem), found
+
+
+@pytest.mark.parametrize("name", ["getoutput", "getstatusoutput"])
+@pytest.mark.parametrize("file", ["ssh.py", "app.py"])
+def test_subprocess_rule_reports_the_calls_that_always_run_a_shell(
+    file: str, name: str
+) -> None:
+    source = (
+        f"import subprocess\nimport subprocess as sp\nfrom subprocess import {name}\n\n"
+        f"def launch(alias):\n    subprocess.{name}('ssh ' + alias)\n"
+        f"    sp.{name}(['ssh', alias])\n    {name}('ssh')\n"
+    )
+    assert subprocess_call_violations({file: source}) == [
+        f"{file}:3 in <module>: subprocess.{name} always runs a shell",
+        f"{file}:6 in launch: subprocess.{name} always runs a shell",
+        f"{file}:7 in launch: subprocess.{name} always runs a shell",
+        f"{file}:8 in launch: subprocess.{name} always runs a shell",
+    ]
+
+
+def test_subprocess_rule_accepts_a_getoutput_of_its_own() -> None:
+    source = "def getoutput(command):\n    return command\n\ngetoutput('ssh x')\n"
+    assert subprocess_call_violations({"ssh.py": source}) == []
 
 
 def test_subprocess_rule_accepts_lists_named_or_annotated_as_lists() -> None:
