@@ -688,7 +688,10 @@ URL_BREAKS = ("/?&#", ".-")
 
 def _wrap_at(text: str, width: int, cut: Callable[[int, int], int | None]) -> list[str]:
     """`text` in lines of at most `width` cells (2 at least) that join back
-    to it. While the rest is too wide, a line ends at `cut(start, end)`: an
+    to it. Cells are counted per character, so this holds for text whose cell
+    length is the sum of its characters' cells: a variation selector widens
+    the character before it, and a line that holds one can be wider. While
+    the rest is too wide, a line ends at `cut(start, end)`: an
     index after `start`, where the line began, and up to `end`, the index
     right after the widest prefix that fits. With None it ends at `end`."""
     width = max(width, 2)
@@ -716,10 +719,12 @@ def _wrap_at(text: str, width: int, cut: Callable[[int, int], int | None]) -> li
 
 def wrap_url(text: str, width: int) -> list[str]:
     """`text` in lines of at most `width` cells (2 at least) that join back
-    to it. While the rest is too wide, a line ends before the last `/`, `?`,
-    `&` or `#` that keeps it within the width, else before the last `.` or
-    `-` that does, else at the width. The two slashes of a leading
-    `scheme://` never start a line."""
+    to it, for text whose cell length is the sum of its characters' cells
+    (see _wrap_at: a variation selector breaks that). While the rest is too
+    wide, a line ends before the last `/`, `?`, `&` or `#` that keeps it
+    within the width, else before the last `.` or `-` that does, else at
+    the width. From a width of the scheme's length plus 3, which holds a
+    leading `scheme://` whole, its two slashes never start a line."""
     head, separator, _ = text.partition("://")
     scheme = (
         separator
@@ -780,7 +785,8 @@ def link_lines(links: Sequence[Link], width: int, stacked: bool) -> list[Content
     """A machine's links in `width` cells. Side by side, each name sits in a
     column of the widest name's width, at most 20, and its URL wraps inside
     the column after it. Stacked, each name has its own line and its URL
-    follows, indented two."""
+    follows, indented two. URL lines keep within the width as far as
+    wrap_url does: a URL with a variation selector can be wider."""
     if width < 1 or not links:
         return []
     shown = [(_display_text(link.name), _display_text(link.url)) for link in links]
