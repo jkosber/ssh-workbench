@@ -53,9 +53,9 @@ window, in 40 pairs by no more than one level of 255; why was not looked
 into. The other 15 also differed by more than two levels: in the tool
 folder's version in the wrapper's command line (4); in one cell, the text
 cursor of the `id` field in a form just opened or just emptied, lit here and
-dark there (6); in another frame of the blue block on Studio box's row behind
-a form (2); in the status round after N in the Include question, still
-running here (`▖ 1 checking` in the header, the blue block on Studio box's
+dark there (6); on Studio box's row behind a form, in `○` here where the
+0.4.1 run had the blue block (1) and in another frame of the block (1); in
+the status round after N in the Include question, still running here (`▖ 1 checking` in the header, the blue block on Studio box's
 row and `▖ checking` in its details) where the 0.4.1 run had `○ 1 offline`
 and `○ offline` (1); and in the wrapper's lines above the prompt, at full
 width here where the 0.4.1 run had them cut at 40 columns (2). The cursor
@@ -73,7 +73,7 @@ run, added after this entry's review, resized the open edit form further.
 | Resizes | 120x30: each row showed its alias or first address at the right (`garden-demo-host`, `studio-box.example.com`). 60x20: side by side, the footer on two rows, each details label above its value. 50x24: the list above the details with the details' label row between them, labels beside their values, the footer on two rows, the header cut to `2 machines · ◇ 1 can't check`. 40x16: stacked, the header as symbols (`2 · ◇1 ○1`), the footer on three rows with all nine keys, the details with a scrollbar. 120x18: one footer row, a blank result line, nothing overlapping. 160x50: a header row `name  target  user` over the list, `studio-box.example…` in the target column and `studio` in the user column |
 | Details scrolling, 60x20 | Studio box's details had a scrollbar, and the `connect` value broke before `:2222`. With the details focused, Page Down showed the end of the links block and Page Up the top again |
 | Form during a resize | E at 80x24, then 52x22: the edit form stayed open, its labels moved above their fields, the fields scrolled and the buttons stayed on the last row. After Escape the browser was stacked with the footer on two rows |
-| Edit form at 160x50 and 40x16 | The seventh run: E on Garden demo at 80x24, then 160x50: the form kept its width in the middle of the dimmed screen, labels beside their fields. At 40x16: labels above their fields, the two rings stacked, a scrollbar, the alias hint on two rows (`No Host names found in your SSH` and `config. Type any alias.`) and `^s save` and `esc cancel` on the last row. Three Tabs moved the cyan `▌` to `alias`, which stayed in view. Back at 160x50 and then at 80x24 the form was as at first, with `alias` still focused; Escape closed it |
+| Edit form at 160x50 and 40x16 | The seventh run: E on Garden demo at 80x24, then 160x50: the form was about 99 columns wide in the middle of the dimmed screen, wider than at 80x24, with labels beside their fields and the link on one row where 80x24 had it on two. At 40x16: labels above their fields, the two rings stacked, a scrollbar, the alias hint on two rows (`No Host names found in your SSH` and `config. Type any alias.`) and `^s save` and `esc cancel` on the last row. Three Tabs moved the cyan `▌` to `alias`, which stayed in view. Back at 160x50 and then at 80x24 the form was as it had been at each size, with `alias` still focused; Escape closed it |
 | Add form, 80x24 and 60x20 | A opened `Add machine` over a screen dimmed to faint text; the header, the machine names and the details could still be read. Labels sat beside their fields and the links box showed its grey explanation. `x` then Backspace put `expected a nonempty string` in red under `id`, and typing `x` again removed the row. Tab moved the cyan `▌` to `name`. Tab, Down, Space filled the `Direct (addresses)` ring and emptied the other, and the frame grew to show `addresses`, `user`, `port`, `key` and `export` with their grey explanations. The last row was `^s save` and `esc cancel`; Escape closed the form and nothing was saved. Narrowed from 80x24 to 50x24, the labels went above their fields and the two rings stacked; back at 80x24 they were beside them again, and the typed `x` was kept |
 | Delete question, 80x24 and 60x20 | X on Garden demo: a red frame with `Delete Garden demo (garden-demo)?`, then, at 80x24, `Saving rewrites the file without its comments or formatting; the old` and `file is kept as machines.toml.bak.`, as the copy has comments, a blank row and `y delete  n keep` as the last row. At 60x20 the sentence took three rows. N kept the machine |
 | Include question | E on Studio box, seven Tabs to `export`, Space: `·` became `X`. The first Ctrl+S showed the rewrite sentence ending `Press Ctrl+S again to save.` above the buttons. The second saved and showed `Exported aliases`: the question naming the config in the ignored SSH folder, `Include ssh-workbench.config` in bold with a blank row above and below, `The file doesn't exist yet; Workbench creates it with this line.`, a blank row and `y add  n not now`, with `· Saved machine 2: studio-box.` on the dimmed result line behind it. N closed it; the result line read `· Exported aliases work once your SSH config starts with: Include` and `ssh-workbench.config` on two rows, and the `connect` value ended with the rows `:2222 · exported as ssh` and `studio-box` |
@@ -85,9 +85,10 @@ Not checked: Windows Terminal and macOS with this build (`src/` and
 `scripts/` are as they were at `d82e63d`, the commit of the Windows Terminal
 run in the pull request 61 entry below); C, K and O, as the fixture scripts
 were not run for the release; the result line's limit of two rows at 120x18,
-as the only result shown was at 80x24; Y in either question; the add form and both questions at 160x50 and 40x16;
-the `?` panel at other sizes; a physical keyboard and the mouse; the install from the tag,
-which needs the tag. None of the sixteen fixes was exercised here: the cases
+as the only result shown was at 80x24; Y in either question; the add form
+and both questions at 160x50 and 40x16; the `?` panel at other sizes; a
+physical keyboard and the mouse; the install from the tag, which needs the
+tag. None of the sixteen fixes was exercised here: the cases
 with keys sent together are in the pull request 61 entry, and the others
 have headless tests only. The 40x16 check of the 0.4.1 entry, an error row
 above the focused field, was not repeated.
