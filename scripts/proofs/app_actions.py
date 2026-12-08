@@ -167,9 +167,12 @@ def main() -> int:
         (
             "REFUTED" if dangling else "BOUNDED",
             "create-never-over-an-existing-name",
-            "a dangling symbolic link named "
-            + (" or ".join(dangling) if dangling else "id_ed25519_box(.pub)")
-            + " still gets Create",
+            (
+                f"a dangling symbolic link named {' or '.join(dangling)} still gets "
+                "Create"
+                if dangling
+                else f"{model.NEW} and {model.NEW}.pub, each a dangling symbolic link"
+            ),
         )
     )
 

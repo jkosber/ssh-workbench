@@ -2581,7 +2581,9 @@ class SSHWorkbenchApp(App[None]):
             if private not in offered:
                 choices.append(_key_choice(machine, target, private, public.name, home))
         new = new_key_path(folder, machine.id)
-        if not new.exists() and not Path(f"{new}.pub").exists():
+        # A dangling link counts: ssh-keygen -f would write where it points.
+        taken = (new, Path(f"{new}.pub"))
+        if not any(path.exists(follow_symlinks=False) for path in taken):
             label = f"Create a new key: {new.name}"
             if new in named:
                 # The config already names the key Create would make.

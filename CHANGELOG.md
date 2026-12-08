@@ -30,6 +30,9 @@ Changes by release, newest first. Version numbers follow the policy in
 - In the link list, Enter opens the link that Up or Down typed just before it
   reached. Before, when the keys arrived together, Enter opened the link
   highlighted before the move.
+- K no longer offers to create a key when a dangling symbolic link already
+  has the new key's name or its `.pub` name. Before, Create was offered and
+  `ssh-keygen` was pointed at the link.
 
 ## 0.4.1 - 2026-11-24
 
