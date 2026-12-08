@@ -1177,16 +1177,29 @@ def short_delay(node: ast.Call) -> bool:
     )
 
 
+# Calls that read a clock or a size. A loop test made only of these ends when
+# time has passed or a count is reached, not when something happens.
+CLOCKS_AND_SIZES = ("len", "monotonic", "perf_counter", "time")
+
+
+def waits_on_a_call(test: ast.expr) -> bool:
+    """The loop test calls something other than a clock or len."""
+    return any(
+        isinstance(node, ast.Call)
+        and ast.unparse(node.func).rsplit(".", 1)[-1] not in CLOCKS_AND_SIZES
+        for node in ast.walk(test)
+    )
+
+
 def polling_steps(source: str) -> set[tuple[int, int]]:
     """Calls that are one short step of a wait for something that can change:
     a statement of their own directly in the body of a while loop whose test
-    calls something, with a short literal delay. Any other sleep in a loop,
-    a counted one or one whose test cannot change, is a fixed pause."""
+    calls something other than a clock or len, with a short literal delay. Any
+    other sleep in a loop, a counted one, one that only a deadline ends or one
+    whose test cannot change, is a fixed pause."""
     steps = set()
     for loop in ast.walk(parse(source)):
-        if not isinstance(loop, ast.While) or not any(
-            isinstance(node, ast.Call) for node in ast.walk(loop.test)
-        ):
+        if not isinstance(loop, ast.While) or not waits_on_a_call(loop.test):
             continue
         for statement in loop.body:
             node = statement.value if isinstance(statement, ast.Expr) else None
@@ -1315,6 +1328,20 @@ def test_wait_rule_accepts_a_short_step_of_a_wait_for_a_call(source: str) -> Non
             "import time\nwhile not done():\n    if late():\n"
             "        time.sleep(0.01)\n",
             "test_x.py:4 in <module>: time.sleep(0.01)",
+        ),
+        # A loop that only a clock or a size ends: time passing, or a count.
+        (
+            "import time\nwhile time.monotonic() < end:\n    time.sleep(0.01)\n",
+            "test_x.py:3 in <module>: time.sleep(0.01)",
+        ),
+        (
+            "import asyncio\n\nasync def f():\n"
+            "    while loop.time() < end:\n        await asyncio.sleep(0.05)\n",
+            "test_x.py:5 in f: asyncio.sleep(0.05)",
+        ),
+        (
+            "import time\nwhile n < len(xs):\n    n += 1\n    time.sleep(0.05)\n",
+            "test_x.py:4 in <module>: time.sleep(0.05)",
         ),
     ],
 )
