@@ -729,12 +729,19 @@ def test_resolve_alias_rule_reports_a_new_caller(source: str) -> None:
 # 7. The key file -----------------------------------------------------------
 
 READERS = ("open", "io.open", "os.open", "os.fdopen", "codecs.open")
+# app.py reads one file: the SSH config, to look for Workbench's Include line.
+APP_READ_PLACES = frozenset({"app.py:SSHWorkbenchApp._offer_include"})
 
 
-def file_read_violations(file: str, source: str) -> list[str]:
-    """Calls that open or read a file; ssh.py only builds the key's path."""
+def file_read_violations(
+    file: str, source: str, allowed: frozenset[str] = frozenset()
+) -> list[str]:
+    """Calls that open or read a file outside the allowed "file:scope" places;
+    ssh.py only builds the key's path, and app.py hands it to ssh.py."""
     found = []
     for scope, _, node, name in calls(source):
+        if f"{file}:{scope}" in allowed:
+            continue
         method = node.func.attr if isinstance(node.func, ast.Attribute) else None
         if name in READERS or method in ("open", "read_text", "read_bytes"):
             name = name or ast.unparse(node.func)
@@ -745,6 +752,22 @@ def file_read_violations(file: str, source: str) -> list[str]:
 def test_ssh_module_reads_no_file() -> None:
     source = (SRC / "ssh.py").read_text(encoding="utf-8")
     assert file_read_violations("ssh.py", source) == []
+
+
+def test_app_opens_no_file_but_the_ssh_config() -> None:
+    source = (SRC / "app.py").read_text(encoding="utf-8")
+    assert file_read_violations("app.py", source, APP_READ_PLACES) == []
+
+
+def test_read_rule_allows_the_ssh_config_read_only_where_it_is() -> None:
+    source = (
+        "class SSHWorkbenchApp:\n    def action_connect(self):\n"
+        "        Path(key).read_bytes()\n\n"
+        "    def _offer_include(self):\n        config.read_bytes()\n"
+    )
+    assert file_read_violations("app.py", source, APP_READ_PLACES) == [
+        "app.py:3 in SSHWorkbenchApp.action_connect: Path(key).read_bytes"
+    ]
 
 
 @pytest.mark.parametrize(
