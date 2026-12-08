@@ -36,8 +36,13 @@ ABSOLUTE = {
 FOLDERS = sorted({*RELATIVE.values(), *ABSOLUTE.values()} - {"missing"})
 
 entries = st.lists(st.sampled_from([*RELATIVE, *ABSOLUTE]), max_size=6)
+# os.access ignores X_OK on Windows, where every file is executable, so a
+# "plain" gio, one that is not executable, can only be planted on POSIX.
+KINDS = (
+    ["none", "executable", "plain"] if os.name == "posix" else ["none", "executable"]
+)
 placements = st.fixed_dictionaries(
-    {folder: st.sampled_from(["none", "executable", "plain"]) for folder in FOLDERS}
+    {folder: st.sampled_from(KINDS) for folder in FOLDERS}
 )
 
 
