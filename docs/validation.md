@@ -48,18 +48,20 @@ The smoke check sent the keys of the 0.4.1 entry's smoke check, in five runs
 where that entry reports three: the resizes, the forms with the delete
 question, and the Include question each got a window of their own. Of its 58
 screenshots, 55 have a counterpart in the 0.4.1 run. None matched pixel for
-pixel: each pair differed by one level of 255 in 4,917 to 34,538 pixels
-spread over the whole window; why was not looked into. Counting only
-differences of more than two levels, 40 pairs showed none and 15 did: the
-tool folder's version in the wrapper's command line (4); one cell, the text
+pixel: every pair differed in 4,917 to 34,538 pixels spread over the whole
+window, in 40 pairs by no more than one level of 255; why was not looked
+into. The other 15 also differed by more than two levels: in the tool
+folder's version in the wrapper's command line (4); in one cell, the text
 cursor of the `id` field in a form just opened or just emptied, lit here and
-dark there (6); the blue block on Studio box's row behind a form (2);
-`▖ checking` after N in the Include question, in the header, on Studio box's
-row and in its details, where the 0.4.1 run had `○ offline` (1); and the
-wrapper's lines above the prompt at full width, where the 0.4.1 run had them
-cut at 40 columns (2). The cursor blinks: a sixth run took eight screenshots
-of the open edit form about 0.23 seconds apart, and that cell was lit in five
-and dark in three.
+dark there (6); in another frame of the blue block on Studio box's row behind
+a form (2); in the status round after N in the Include question, still
+running here (`▖ 1 checking` in the header, the blue block on Studio box's
+row and `▖ checking` in its details) where the 0.4.1 run had `○ 1 offline`
+and `○ offline` (1); and in the wrapper's lines above the prompt, at full
+width here where the 0.4.1 run had them cut at 40 columns (2). The cursor
+blinks: a sixth run took eight screenshots of the open edit form about 0.23
+seconds apart, and that cell was lit in five and dark in three. A seventh
+run, added after this entry's review, resized the open edit form further.
 
 | Check | Observed |
 | --- | --- |
@@ -71,19 +73,20 @@ and dark in three.
 | Resizes | 120x30: each row showed its alias or first address at the right (`garden-demo-host`, `studio-box.example.com`). 60x20: side by side, the footer on two rows, each details label above its value. 50x24: the list above the details with the details' label row between them, labels beside their values, the footer on two rows, the header cut to `2 machines · ◇ 1 can't check`. 40x16: stacked, the header as symbols (`2 · ◇1 ○1`), the footer on three rows with all nine keys, the details with a scrollbar. 120x18: one footer row, a blank result line, nothing overlapping. 160x50: a header row `name  target  user` over the list, `studio-box.example…` in the target column and `studio` in the user column |
 | Details scrolling, 60x20 | Studio box's details had a scrollbar, and the `connect` value broke before `:2222`. With the details focused, Page Down showed the end of the links block and Page Up the top again |
 | Form during a resize | E at 80x24, then 52x22: the edit form stayed open, its labels moved above their fields, the fields scrolled and the buttons stayed on the last row. After Escape the browser was stacked with the footer on two rows |
+| Edit form at 160x50 and 40x16 | The seventh run: E on Garden demo at 80x24, then 160x50: the form kept its width in the middle of the dimmed screen, labels beside their fields. At 40x16: labels above their fields, the two rings stacked, a scrollbar, the alias hint on two rows (`No Host names found in your SSH` and `config. Type any alias.`) and `^s save` and `esc cancel` on the last row. Three Tabs moved the cyan `▌` to `alias`, which stayed in view. Back at 160x50 and then at 80x24 the form was as at first, with `alias` still focused; Escape closed it |
 | Add form, 80x24 and 60x20 | A opened `Add machine` over a screen dimmed to faint text; the header, the machine names and the details could still be read. Labels sat beside their fields and the links box showed its grey explanation. `x` then Backspace put `expected a nonempty string` in red under `id`, and typing `x` again removed the row. Tab moved the cyan `▌` to `name`. Tab, Down, Space filled the `Direct (addresses)` ring and emptied the other, and the frame grew to show `addresses`, `user`, `port`, `key` and `export` with their grey explanations. The last row was `^s save` and `esc cancel`; Escape closed the form and nothing was saved. Narrowed from 80x24 to 50x24, the labels went above their fields and the two rings stacked; back at 80x24 they were beside them again, and the typed `x` was kept |
 | Delete question, 80x24 and 60x20 | X on Garden demo: a red frame with `Delete Garden demo (garden-demo)?`, then, at 80x24, `Saving rewrites the file without its comments or formatting; the old` and `file is kept as machines.toml.bak.`, as the copy has comments, a blank row and `y delete  n keep` as the last row. At 60x20 the sentence took three rows. N kept the machine |
 | Include question | E on Studio box, seven Tabs to `export`, Space: `·` became `X`. The first Ctrl+S showed the rewrite sentence ending `Press Ctrl+S again to save.` above the buttons. The second saved and showed `Exported aliases`: the question naming the config in the ignored SSH folder, `Include ssh-workbench.config` in bold with a blank row above and below, `The file doesn't exist yet; Workbench creates it with this line.`, a blank row and `y add  n not now`, with `· Saved machine 2: studio-box.` on the dimmed result line behind it. N closed it; the result line read `· Exported aliases work once your SSH config starts with: Include` and `ssh-workbench.config` on two rows, and the `connect` value ended with the rows `:2222 · exported as ssh` and `studio-box` |
-| Quit | Q in five runs and Ctrl+Q in a sixth: the wrapper printed `APP EXIT STATUS: 0` each time, and in four of them `echo typed-ok` at the prompt printed `typed-ok`. After the run with the resizes, the wrapper's own lines above the prompt were cut at 40 columns, and after the run with the forms at 50, each that run's narrowest width |
-| Files | A state file beside the copied machine file. Before the run with the save, the copy still had the example's SHA-256. After the save: the copy without its comments and with `export_alias = true`, `machines.toml.bak` with the example's SHA-256, and `ssh-workbench.config` with `Host studio-box` in the ignored SSH folder, where no `config` file was created. The sixth run left the copy as it was (the same SHA-256 before and after). The `APPDATA` folder stayed empty and nothing changed under `examples/` |
+| Quit | Ctrl+Q in the second of the seven runs and Q in the other six: the wrapper printed `APP EXIT STATUS: 0` each time, and in four of them `echo typed-ok` at the prompt printed `typed-ok`. After the run with the resizes and after the seventh, the wrapper's own lines above the prompt were cut at 40 columns, and after the run with the forms at 50, each that run's narrowest width |
+| Files | A state file beside the copied machine file. Before the run with the save, the copy still had the example's SHA-256. After the save: the copy without its comments and with `export_alias = true`, `machines.toml.bak` with the example's SHA-256, and `ssh-workbench.config` with `Host studio-box` in the ignored SSH folder, where no `config` file was created. The sixth and seventh runs left the copy as it was (the same SHA-256 before and after each). The `APPDATA` folder stayed empty and nothing changed under `examples/` |
 | Ruff check and format, `uv run --locked pytest`, `uv build`, `check_package.py` | Passed on the tree committed as `51c071a`; 2064 passed |
 
 Not checked: Windows Terminal and macOS with this build (`src/` and
 `scripts/` are as they were at `d82e63d`, the commit of the Windows Terminal
 run in the pull request 61 entry below); C, K and O, as the fixture scripts
 were not run for the release; the result line's limit of two rows at 120x18,
-as the only result shown was at 80x24; Y in either question; the `?` panel at
-other sizes; a physical keyboard and the mouse; the install from the tag,
+as the only result shown was at 80x24; Y in either question; the add form and both questions at 160x50 and 40x16;
+the `?` panel at other sizes; a physical keyboard and the mouse; the install from the tag,
 which needs the tag. None of the sixteen fixes was exercised here: the cases
 with keys sent together are in the pull request 61 entry, and the others
 have headless tests only. The 40x16 check of the 0.4.1 entry, an error row

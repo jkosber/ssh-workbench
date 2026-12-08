@@ -8,8 +8,8 @@ Changes by release, newest first. Version numbers follow the policy in
 ## 0.4.2 - 2026-12-08
 
 Sixteen fixes. Most are for key paths and SSH config lines that Workbench
-read differently from OpenSSH or from the system, for K, and for keys typed
-right before Enter, Ctrl+S, Y or Q.
+read differently from OpenSSH or from the system, for K, for keys typed right
+before Enter or Ctrl+S, and for Q right after Y or Ctrl+S.
 
 ### Fixed
 
