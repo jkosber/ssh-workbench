@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 
 from ssh_workbench.config import is_valid_key_path
 
-HOMES = (PurePosixPath("/home/fictional"), PureWindowsPath("C:\\Users\\fictional"))
+HOMES = (PurePosixPath("/home/example"), PureWindowsPath("C:\\Users\\example"))
 TILDES = st.sampled_from(["~/", "~\\"])
 # Roots, drives and UNC prefixes on either platform, then ordinary text.
 STARTS = st.sampled_from(

@@ -28,6 +28,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+import pytest
 from external_boundaries import EXTERNAL_BOUNDARIES
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -212,6 +213,7 @@ def check(setups: list[Setup]) -> None:
             assert "interrupted" not in message, (number, message)
 
 
+@pytest.mark.usefixtures("no_external_actions")
 @settings(max_examples=4)
 @given(
     setups=st.lists(
@@ -226,6 +228,7 @@ def test_a_status_only_ctrl_c_leaves_reads_as_an_interruption(
     check(setups)
 
 
+@pytest.mark.usefixtures("no_external_actions")
 @settings(max_examples=4)
 @given(
     setups=st.lists(

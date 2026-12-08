@@ -47,7 +47,10 @@ from ssh_workbench.app import (
 from ssh_workbench.config import Machine, format_machines
 from ssh_workbench.status import AliasTarget, State
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures("no_external_actions"),
+]
 
 ALIASES = ("alpha-host", "beta-host", "gamma-host")
 # A Host name no machine uses: it can replace a vanished alias.
@@ -341,7 +344,7 @@ class Harness:
             await settle(lambda: not app._rebuilding)
             # A person needs a key press or two before the next action; by
             # then the rebuilt list's own messages have reached the app.
-            await pilot.pause(0)
+            await pilot.pause()
         elif kind == "fail":
             self.fail_next = True
         elif kind == "quit":

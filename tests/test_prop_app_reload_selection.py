@@ -9,13 +9,13 @@ loads or is broken, the message says to repeat the action that was refused:
 delete after a delete, save after a save from the form.
 """
 
-import asyncio
 import tempfile
 from pathlib import Path
 
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from support import showing, wait_for
 from textual.widgets import Input, ListView
 
 from ssh_workbench.app import SSHWorkbenchApp
@@ -32,19 +32,6 @@ POOL = ("garden", "studio", "lab", "mint", "dock", "first")
 
 def machine(identifier: str) -> Machine:
     return Machine(identifier, identifier.title(), alias=f"{identifier}-host")
-
-
-# Keys go in with App.simulate_key and each step waits on its condition.
-# pilot.press and pilot.pause() wait for an idle CPU after every event, which
-# on a busy machine costs a third of a second a call.
-async def wait_for(pilot, predicate) -> None:
-    async with asyncio.timeout(5):
-        while not predicate():
-            await pilot.pause(0.005)
-
-
-def showing(app, kind) -> bool:
-    return isinstance(app.screen, kind) and app.screen.is_mounted
 
 
 def status(app: SSHWorkbenchApp) -> str:

@@ -11,6 +11,7 @@ import struct
 import tempfile
 from pathlib import Path
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -77,6 +78,7 @@ def test_public_key_files_lists_only_valid_keys_that_name_a_private_key(
     assert found == [folder / f"{stem}.pub" for stem in key_stems(entries)]
 
 
+@pytest.mark.usefixtures("no_external_actions")
 @settings(max_examples=50)
 @given(FOLDERS)
 def test_k_offers_the_folder_keys_whatever_pub_names_sit_beside_them(

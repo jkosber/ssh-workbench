@@ -13,6 +13,7 @@ import struct
 import tempfile
 from pathlib import Path
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -144,6 +145,7 @@ def test_a_named_key_without_a_valid_pub_is_listed_however_the_config_names_it(
     ]
 
 
+@pytest.mark.usefixtures("no_external_actions")
 @settings(max_examples=40)
 @given(key_folders())
 def test_the_picker_offers_each_named_key_once_however_the_config_names_it(

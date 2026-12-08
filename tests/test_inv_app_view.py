@@ -47,8 +47,6 @@ def draws(gate: int, explore: int) -> settings:
     return settings(max_examples=explore if EXPLORE else gate)
 
 
-ui_test = pytest.mark.usefixtures("no_external_actions", "no_app_connections")
-
 # Characters whose cells add up: Content(text).cell_length is the sum of each
 # character's cells. A variation selector breaks that (see
 # tests/test_open_app_view.py), so it is left out here.
@@ -393,7 +391,7 @@ MOVES = {
 
 
 @pytest.mark.asyncio
-@ui_test
+@pytest.mark.usefixtures("no_external_actions", "no_app_connections")
 @draws(1, 150)
 @given(
     st.integers(1, len(POOL)),
@@ -414,7 +412,7 @@ async def test_the_details_always_show_the_highlighted_machine(
 
 
 @pytest.mark.asyncio
-@ui_test
+@pytest.mark.usefixtures("no_external_actions", "no_app_connections")
 @draws(1, 150)
 @given(st.data())
 async def test_a_rebuild_keeps_the_right_machine_selected(data: st.DataObject) -> None:
