@@ -7,7 +7,6 @@ its backup and the folder keep their bytes until the file is writable again.
 
 import os
 import stat
-import sys
 import tempfile
 from pathlib import Path
 
@@ -24,8 +23,7 @@ from ssh_workbench.store import (
 )
 
 pytestmark = pytest.mark.skipif(
-    sys.platform == "win32" or os.geteuid() == 0,
-    reason="POSIX modes; root writes read-only files",
+    os.name == "posix" and os.geteuid() == 0, reason="root writes read-only files"
 )
 
 REFUSED = "Could not save the machine file: permission denied."
@@ -55,7 +53,8 @@ def machines(draw: st.DrawFn) -> list[Machine]:
     return result
 
 
-# Read-only for the owner, whatever the group and others may do.
+# Read-only for the owner, whatever the group and others may do. On Windows
+# chmod sets the read-only flag from the missing stat.S_IWRITE bit alone.
 READ_ONLY_MODES = st.sampled_from([0o400, 0o440, 0o444, 0o500, 0o555, 0o470, 0o477])
 # How the file on disk was written: by Workbench, with Windows line ends, or
 # with a hand-written comment on top.
