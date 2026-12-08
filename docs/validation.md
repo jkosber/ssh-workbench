@@ -55,7 +55,8 @@ folder's version in the wrapper's command line (4); in one cell, the text
 cursor of the `id` field in a form just opened or just emptied, lit here and
 dark there (6); on Studio box's row behind a form, in `○` here where the
 0.4.1 run had the blue block (1) and in another frame of the block (1); in
-the status round after N in the Include question, still running here (`▖ 1 checking` in the header, the blue block on Studio box's
+the status round after N in the Include question, still running here
+(`▖ 1 checking` in the header, the blue block on Studio box's
 row and `▖ checking` in its details) where the 0.4.1 run had `○ 1 offline`
 and `○ offline` (1); and in the wrapper's lines above the prompt, at full
 width here where the 0.4.1 run had them cut at 40 columns (2). The cursor
