@@ -6,7 +6,7 @@ import fnmatch
 import itertools
 import os
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -254,7 +254,38 @@ def ssh_trees(draw) -> dict[str, list[str]]:
     }
 
 
-def build(root: Path, tree: dict[str, list[str]], home_name: str) -> Path:
+@contextmanager
+def links_or_stand_ins() -> Iterator[Callable[[Path, str], None]]:
+    """A function that links a path to a target named relative to it. Where
+    this account may not create links (some Windows accounts), the path holds
+    its final target's text and resolves to that target, as a link to it does."""
+    real_resolve = Path.resolve
+    stand_ins: dict[Path, Path] = {}
+
+    def link(path: Path, target: str) -> None:
+        try:
+            os.symlink(target, path)
+        except OSError:
+            found = real_resolve(path.parent / target)
+            found = stand_ins.get(found, found)
+            path.write_bytes(found.read_bytes())
+            stand_ins[real_resolve(path)] = found
+
+    def resolve(self: Path, strict: bool = False) -> Path:
+        found = real_resolve(self, strict)
+        return stand_ins.get(found, found)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(Path, "resolve", resolve)
+        yield link
+
+
+def build(
+    root: Path,
+    tree: dict[str, list[str]],
+    home_name: str,
+    link: Callable[[Path, str], None],
+) -> Path:
     folder = root / ".ssh"
     for name, text in FILES.items():
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
@@ -269,7 +300,7 @@ def build(root: Path, tree: dict[str, list[str]], home_name: str) -> Path:
         )
         (folder / name).write_text(text + f"\nHost from-{name.replace('/', '-')}\n")
     for name, target in LINKS.items():
-        os.symlink(target, folder / name)
+        link(folder / name, target)
     # A home folder that a ~ resolved through HOME would reach.
     home = root.parent / home_name
     (home / ".ssh").mkdir(parents=True)
@@ -287,11 +318,11 @@ def test_an_include_reaches_only_ordinary_files_once_and_never_the_home(
     name are not key-like, at most 1 MB, not Workbench's generated file, read
     once; the result is the same whatever HOME and Path.home say."""
     results = []
-    with tempfile.TemporaryDirectory() as root:
+    with tempfile.TemporaryDirectory() as root, links_or_stand_ins() as link:
         for home_name in ("home-one", "home-two"):
             work = Path(root) / f"under-{home_name}" / "workspace"
             work.mkdir(parents=True)
-            folder = build(work, tree, home_name)
+            folder = build(work, tree, home_name, link)
             home = work.parent / home_name
             with pytest.MonkeyPatch.context() as patch:
                 patch.setenv("HOME", str(home))
