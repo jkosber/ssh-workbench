@@ -48,10 +48,11 @@ def draws(gate: int, explore: int) -> settings:
 
 
 # Characters whose cells add up: Content(text).cell_length is the sum of each
-# character's cells. A variation selector breaks that (see
-# tests/test_open_app_view.py), so it is left out here.
+# character's cells. A variation selector breaks that, and wrap_url keeps
+# within the width only text whose cells add up, so it is left out here.
 ADDITIVE = "ab09:/?&#.-=_~%@[]東京é\u0301"
 URL_TEXT = st.text(alphabet=ADDITIVE, max_size=60)
+SCHEMES = st.from_regex(r"[A-Za-z][A-Za-z0-9+.-]{0,6}", fullmatch=True)
 NAME_TEXT = st.text(alphabet="ab Z09-東é", min_size=1, max_size=30).filter(
     lambda name: not name.startswith(" ")
 )
@@ -113,6 +114,22 @@ def test_wrap_url_breaks_where_its_docstring_says(text: str, width: int) -> None
         second = [i for i in reach if text[i] in URL_BREAKS[1]]
         expected = first[-1] if first else second[-1] if second else fit
         assert end == expected, (text, width, lines)
+
+
+@given(SCHEMES, URL_TEXT, st.integers(0, 30))
+def test_a_schemes_slashes_start_no_line_from_its_length_plus_3(
+    scheme: str, rest: str, extra: int
+) -> None:
+    """wrap_url's docstring: from a width of the scheme's length plus 3,
+    which holds a leading scheme:// whole, its two slashes never start a
+    line."""
+    text = f"{scheme}://{rest}"
+    lines = wrap_url(text, len(scheme) + 3 + extra)
+    assert not {len(scheme) + 1, len(scheme) + 2} & set(starts(lines))
+
+
+def test_a_schemes_slashes_at_its_length_plus_3() -> None:
+    assert wrap_url("https://example.com", 8) == ["https://", "example", ".com"]
 
 
 # wrap_target ------------------------------------------------------------

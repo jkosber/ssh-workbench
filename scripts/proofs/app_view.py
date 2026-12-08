@@ -221,35 +221,58 @@ def check_wrap_url() -> None:
     )
     slash_starts.sort(key=lambda found: (len(found[0]), found[1]))
     print(f"  scheme slash starts a line in {len(slash_starts)} cases")
-    if slash_starts:
-        text, width, lines = slash_starts[0]
-        report(
-            "REFUTED",
-            "wrap-url-scheme-slashes-never-start-a-line",
-            f"wrap_url({text!r}, {width}) == {lines!r}",
-        )
-    widest = max(
-        width - len(text.partition("://")[0]) for text, width, _ in slash_starts
-    )
-    print(f"  largest width - len(scheme) with a slash start: {widest}")
-    if widest < 3:
+    # wrap_url's docstring: from a width of the scheme's length plus 3.
+    gaps = [
+        max(width, 2) - len(text.partition("://")[0]) for text, width, _ in slash_starts
+    ]
+    print(f"  largest width - len(scheme) with a slash start: {max(gaps)}")
+    name = "wrap-url-scheme-slashes-from-scheme-plus-3"
+    above = [found for found, gap in zip(slash_starts, gaps) if gap >= 3]
+    if above:
+        text, width, lines = above[0]
+        report("REFUTED", name, f"wrap_url({text!r}, {width}) == {lines!r}")
+    else:
+        text, width, lines = slash_starts[gaps.index(2)]
         report(
             "BOUNDED",
-            "wrap-url-scheme-slashes-from-scheme-plus-3",
-            "same domain, width >= len(scheme) + 3",
+            name,
+            "same domain: no line starts at a leading scheme's slash from width "
+            f"len(scheme) + 3; {len(slash_starts)} below it do, such as "
+            f"wrap_url({text!r}, {width}) == {lines!r} at len(scheme) + 2",
         )
 
 
-def check_wrap_url_variation_selector() -> None:
-    lines = wrap_url("a\u2764\ufe0f", 2)
-    if max(Content(line).cell_length for line in lines) > 2:
-        report(
-            "REFUTED",
-            "wrap-url-lines-within-width-in-cells",
-            f"wrap_url('a\\u2764\\ufe0f', 2) == {lines!r}, 3 cells",
-        )
-    else:
-        report("BOUNDED", "wrap-url-lines-within-width-in-cells", "the one case")
+# A heart that a variation selector widens to two cells, a combining accent,
+# a wide character and a break.
+CELL_ALPHABET = "a/\u2764\ufe0f\u0301東"
+
+
+def check_wrap_url_cells() -> None:
+    """Lines within the width in Content.cell_length, for text whose cell
+    length is the sum of its characters' cells, as wrap_url's docstring
+    says. A variation selector after the heart breaks that sum, and those
+    texts are left out."""
+    name = "wrap-url-lines-within-width-in-cells"
+    count = 0
+    left_out: list[str] = []
+    for text in texts(CELL_ALPHABET, 5):
+        if Content(text).cell_length != cells(text):
+            left_out.append(text)
+            continue
+        for width in range(1, 9):
+            lines = wrap_url(text, width)
+            count += 1
+            widest = max(Content(line).cell_length for line in lines)
+            if widest > max(width, 2):
+                report("REFUTED", name, f"wrap_url({text!r}, {width}) == {lines!r}")
+                return
+    report(
+        "BOUNDED",
+        name,
+        f"all {count} (text, width): alphabet {CELL_ALPHABET!r}, length <= 5, "
+        f"width 1..8, cells adding up; {len(left_out)} texts left out, the "
+        f"shortest {min(left_out, key=len)!r}",
+    )
 
 
 VIEW = SSHWorkbenchApp()
@@ -519,7 +542,7 @@ def main() -> int:
         check_footer,
         check_details_width,
         check_wrap_url,
-        check_wrap_url_variation_selector,
+        check_wrap_url_cells,
         check_wrap_target,
         check_ipv6,
         check_summaries,
