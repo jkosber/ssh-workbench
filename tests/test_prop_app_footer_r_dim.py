@@ -161,7 +161,8 @@ STEPS = st.lists(
 )
 
 
-# One example keeps the suite fast; --hypothesis-profile=explore draws many.
+# One example keeps the suite fast. To hunt, remove max_examples here and run
+# with --hypothesis-profile=explore.
 # The fixed end presses R once every answer is in, whatever came before.
 @settings(max_examples=1)
 @given(count=st.integers(1, 2), with_direct=st.booleans(), steps=STEPS)

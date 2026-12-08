@@ -159,8 +159,9 @@ R_STEPS = st.lists(
 )
 
 
-# One example each keeps the suite fast; --hypothesis-profile=explore draws
-# many. The fixed end of each test repeats the step right after a round starts.
+# One example each keeps the suite fast. To hunt, remove max_examples and run
+# with --hypothesis-profile=explore. The fixed end of each test repeats the
+# step right after a round starts.
 @settings(max_examples=1)
 @given(count=st.integers(1, 3), steps=TIMER_STEPS)
 async def test_a_timer_round_never_overlaps_a_port_check_still_running(

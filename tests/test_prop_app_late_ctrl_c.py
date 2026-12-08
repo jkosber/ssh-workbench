@@ -130,8 +130,8 @@ STATUSES = st.fixed_dictionaries(
 )
 
 
-# One example of three runs keeps the suite fast; --hypothesis-profile=explore
-# draws many.
+# One example of three runs keeps the suite fast. To hunt, remove max_examples
+# here and run with --hypothesis-profile=explore.
 @settings(max_examples=1)
 @given(
     moments=st.sampled_from(OTHERS).flatmap(
