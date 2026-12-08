@@ -52,8 +52,7 @@ Changes by release, newest first. Version numbers follow the policy in
   machine form quits Workbench once the machine file is written, and so does
   Ctrl+Q right after Y. Before, when the keys arrived together, the quit was
   lost. A character typed right after Ctrl+S also went into the focused field
-  before the save, so the file got it in the machine's id, or the save
-  failed.
+  before the save, so the save wrote it as part of that field, or failed.
 
 ## 0.4.1 - 2026-11-24
 
