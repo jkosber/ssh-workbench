@@ -58,6 +58,8 @@ TEXT = st.text(st.characters(exclude_categories=["Cs"]), max_size=12)
 LOWER = "abcdefghijklmnopqrstuvwxyz0123456789"
 ALNUM = LOWER + LOWER.upper()[:26]
 NAMES = TEXT.filter(str.strip)
+# A link name is one line.
+LINK_NAMES = NAMES.filter(lambda name: name.splitlines() == [name])
 
 
 def token(first: str, rest: str) -> st.SearchStrategy[str]:
@@ -118,7 +120,9 @@ def machines(draw: st.DrawFn) -> list[Machine]:
         links = tuple(
             Link(name, url)
             for name, url in draw(
-                st.lists(st.tuples(NAMES, URLS), max_size=2, unique_by=lambda x: x[0])
+                st.lists(
+                    st.tuples(LINK_NAMES, URLS), max_size=2, unique_by=lambda x: x[0]
+                )
             )
         )
         if draw(st.booleans()):

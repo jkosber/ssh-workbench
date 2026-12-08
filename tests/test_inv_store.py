@@ -45,6 +45,8 @@ USERS = st.builds(
 )
 # Any text that is not blank, control characters and line breaks included.
 NAMES = st.text(min_size=1, max_size=12).filter(str.strip)
+# A link name is one line.
+LINK_NAMES = NAMES.filter(lambda name: name.splitlines() == [name])
 LABELS = st.builds(
     lambda first, middle: first + middle + first,
     st.sampled_from(LOWER[:8]),
@@ -75,7 +77,7 @@ def machines_with(draw, identifier: str) -> Machine:
     links = tuple(
         Link(link_name, url)
         for link_name, url in draw(
-            st.lists(st.tuples(NAMES, URLS), max_size=2, unique_by=lambda t: t[0])
+            st.lists(st.tuples(LINK_NAMES, URLS), max_size=2, unique_by=lambda t: t[0])
         )
     )
     if draw(st.booleans()):
