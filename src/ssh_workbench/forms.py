@@ -136,13 +136,14 @@ class FormMessage(Static):
 class MachineForm(WorkbenchModal[None]):
     """Add a machine, or edit one, without writing anything until it is valid."""
 
-    # Priority bindings keep keys typed into the fields from triggering app
-    # actions, and handle Ctrl+S and Escape in the order they arrive.
+    # No priority bindings: those run when the app reads the key, before
+    # characters read just ahead of it have reached a field. No widget of the
+    # form binds these keys, and the modal screen hides the app's bindings.
     BINDINGS = [
-        Binding("ctrl+s", "save", "Save", priority=True),
-        Binding("escape", "cancel", "Cancel", priority=True),
+        Binding("ctrl+s", "save", "Save"),
+        Binding("escape", "cancel", "Cancel"),
         # A modal screen hides the app's own Ctrl+Q.
-        Binding("ctrl+q", "app.quit", "Quit", show=False, priority=True),
+        Binding("ctrl+q", "app.quit", "Quit", show=False),
     ]
     DEFAULT_CSS = """
     #machine-form {
