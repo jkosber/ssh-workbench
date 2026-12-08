@@ -5,6 +5,16 @@ Changes by release, newest first. Version numbers follow the policy in
 
 ## Unreleased
 
+## 0.4.2 - 2026-12-08
+
+Sixteen fixes. Most are for key paths and SSH config lines that Workbench
+read differently from OpenSSH or from the system, for K, for keys typed right
+before Enter or Ctrl+S, and for Q right after Y or Ctrl+S.
+
+Four of them refuse a machine file that loaded before: one with a key path
+that ends in `..` or starts with `-`, a `~/` key with a part that starts like
+a Windows drive, or a link name with a line break.
+
 ### Fixed
 
 - A key path that ends in `..`, such as `/..` or `C:\..`, no longer loads: it
