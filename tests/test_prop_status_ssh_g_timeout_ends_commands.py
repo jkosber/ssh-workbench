@@ -171,7 +171,11 @@ def test_a_hanging_match_exec_command_ends_with_the_ssh_g_timeout_on_windows() -
         mp.setenv("SSH_WORKBENCH_SSH_DIR", str(here / "fictional-ssh"))
         mp.setattr(status, "find_ssh", lambda: str(ssh))
 
+        started = time.monotonic()
         target = resolve_alias("lab-host", timeout=5.0)
+        # Until the sleeper ends, it holds the output pipe it inherited, and
+        # collecting ssh's output would wait for it.
+        took = time.monotonic() - started
 
         # The sleeper had opened the file before the timeout.
         assert (here / "sleeper-pid").exists()
@@ -186,4 +190,6 @@ def test_a_hanging_match_exec_command_ends_with_the_ssh_g_timeout_on_windows() -
                 except OSError, ValueError:
                     pass
     assert target is None
+    # Well under the sleeper's 120 s, with room for a slow runner.
+    assert took < 60, took
     assert removed
