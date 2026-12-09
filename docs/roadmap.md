@@ -6,12 +6,32 @@ task moves from here to a release is in [the workflow guide](workflow.md).
 
 ## Now
 
-No task is in progress.
+### Split `app.py` into modules
+
+Jadon started this task on 2026-12-09. Definitions move whole and behavior is
+unchanged: no user sees a difference.
+
+- [ ] `app.py` keeps the app class and what only it uses. The theme and the
+  stylesheet move to `theme.py`; the list, footer, result-line and key-panel
+  widgets to `widgets.py`; URL and target wrapping and the details' widgets
+  to `details.py`; key setup's wording helpers to `keysetup.py`; the link
+  picker to `forms.py`.
+- [ ] `exports.py` has no line parser of its own: it reads SSH config lines
+  with `sshconfig.py`'s.
+- [ ] No test is edited but `test_app_opens_no_file_but_the_ssh_config`,
+  which holds the new modules and `forms.py` to the rule it holds `app.py`
+  to.
+- [ ] 2,119 tests are collected before and after.
+- [ ] A check script finds every moved definition identical to the original,
+  and a second one finds every name a test patches on the app module still
+  read there; both end in OK.
+- [ ] The headless look captures equal `main`'s byte for byte.
+- [ ] The Ghostty smoke check and the Windows Terminal look are recorded in
+  the validation log.
 
 ## Next
 
-- Scoped refactor: split `app.py` into modules and remove the parser copy in
-  `exports.py`, behavior unchanged, after Task 30 and its release.
+Nothing is planned.
 
 ## Backlog
 

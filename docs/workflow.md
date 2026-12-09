@@ -6,9 +6,10 @@ Starting and finishing a task, and releasing. Who approves what is in
 ## Start
 
 Branch from an up-to-date `main`, with the prefix for the work: `feat/` new
-behavior, `fix/` bug fixes, `docs/` documentation only, `test/` test-only
-changes, `ci/` CI and build tooling, `release/` a release. Move the task to
-**Now** in the [roadmap](roadmap.md) with its acceptance criteria.
+behavior, `fix/` bug fixes, `refactor/` restructuring with behavior
+unchanged, `docs/` documentation only, `test/` test-only changes, `ci/` CI
+and build tooling, `release/` a release. Move the task to **Now** in the
+[roadmap](roadmap.md) with its acceptance criteria.
 
 ## Finish
 
