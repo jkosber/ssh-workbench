@@ -4,7 +4,7 @@ import os
 import shutil
 import stat
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from ssh_workbench.config import (
@@ -27,12 +27,20 @@ def backup_path(path: Path) -> Path:
     return path.with_name(path.name + ".bak")
 
 
-def save_machines(path: Path, machines: Sequence[Machine], expected: str | None) -> str:
+def save_machines(
+    path: Path,
+    machines: Sequence[Machine],
+    expected: str | None,
+    *,
+    backup_failed: Callable[[], None] | None = None,
+) -> str:
     """Replace the file Workbench loaded as `expected` text and return the new text.
 
     `expected` is None when no file existed. If the file on disk differs, nothing
     is written, so an edit made elsewhere is never overwritten. The previous
-    bytes are kept in `backup_path(path)`.
+    bytes are kept in `backup_path(path)`. If the new file is written but the
+    previous backup cannot be replaced, the save stands, the previous backup
+    stays, and `backup_failed` is called.
     """
     if not path.exists():
         current = None
@@ -56,12 +64,31 @@ def save_machines(path: Path, machines: Sequence[Machine], expected: str | None)
     # On Windows a copied mode is only the read-only flag, which would make the
     # new file, and through it every later backup, impossible to replace.
     keep_mode = path if current is not None and os.name == "posix" else None
+    data = text.encode("utf-8")
+    written = False
+
+    def write_file() -> None:
+        nonlocal written
+        replace_atomically(path, data, mode_from=keep_mode)
+        written = True
+
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        if current is not None:
-            replace_atomically(backup_path(path), path.read_bytes(), mode_from=None)
-        replace_atomically(path, text.encode("utf-8"), mode_from=keep_mode)
+        if current is None:
+            write_file()
+        else:
+            # The backup's bytes are written first but replace the previous
+            # backup only once the new file is in place, so a save that fails
+            # leaves both files as they were.
+            replace_atomically(
+                backup_path(path), path.read_bytes(), mode_from=None, ready=write_file
+            )
     except OSError as error:
+        if written:
+            # The file is saved; only the previous backup could not be replaced.
+            if backup_failed is not None:
+                backup_failed()
+            return text
         reason = (
             "permission denied"
             if isinstance(error, PermissionError)
@@ -71,9 +98,16 @@ def save_machines(path: Path, machines: Sequence[Machine], expected: str | None)
     return text
 
 
-def replace_atomically(target: Path, data: bytes, mode_from: Path | None) -> None:
+def replace_atomically(
+    target: Path,
+    data: bytes,
+    mode_from: Path | None,
+    ready: Callable[[], None] | None = None,
+) -> None:
     # A temporary file in the same folder and os.replace mean a crash leaves
-    # either the old file or the new one, never a half-written file.
+    # either the old file or the new one, never a half-written file. `ready`
+    # runs once the temporary file holds the data, just before it replaces the
+    # target; if it raises, the target is left as it was.
     descriptor, temporary = tempfile.mkstemp(
         dir=target.parent, prefix=f".{target.name}.", suffix=".tmp"
     )
@@ -84,6 +118,8 @@ def replace_atomically(target: Path, data: bytes, mode_from: Path | None) -> Non
             os.fsync(handle.fileno())
         if mode_from is not None:
             shutil.copymode(mode_from, temporary)
+        if ready is not None:
+            ready()
         os.replace(temporary, target)
     except BaseException:
         try:

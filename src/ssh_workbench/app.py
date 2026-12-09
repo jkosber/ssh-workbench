@@ -545,6 +545,10 @@ class ResultSlot(Static):
         """The text without the glyph; empty when unset."""
         return self._message
 
+    @property
+    def glyph(self) -> Glyph:
+        return self._glyph
+
     def set(self, message: str, glyph: Glyph) -> None:
         self._message = message
         self._glyph = glyph
@@ -1255,6 +1259,9 @@ class SSHWorkbenchApp(App[None]):
         # Exported aliases: a problem writing Workbench's SSH config file, shown
         # after the rebuild, and whether to offer the Include line then.
         self._export_problem: str | None = None
+        # A save that stood but could not replace the previous backup: a note
+        # added to the save's result after the rebuild.
+        self._backup_note: str | None = None
         self._include_offer = False
         self._include_declined = False
 
@@ -2212,8 +2219,16 @@ class SSHWorkbenchApp(App[None]):
         self, machines: list[Machine], select: int, retry: str = "save"
     ) -> str | None:
         """Write the file and rebuild the panes; return a problem to show, if any."""
+        stale = False
+
+        def backup_failed() -> None:
+            nonlocal stale
+            stale = True
+
         try:
-            text = save_machines(self.config_path, machines, self.file_text)
+            text = save_machines(
+                self.config_path, machines, self.file_text, backup_failed=backup_failed
+            )
         except FileChangedError:
             return self._reload_after_outside_change(retry)
         except SaveError as error:
@@ -2223,6 +2238,12 @@ class SSHWorkbenchApp(App[None]):
         self.config_supplied = True
         # Rewritten from the machine file on every save.
         self._export_problem = self._write_exports()
+        self._backup_note = (
+            f"The backup {_display_text(backup_path(self.config_path).name)} could "
+            "not be replaced; it holds an older copy."
+            if stale
+            else None
+        )
         self._rebuilding = True
         self.call_later(self._rebuild, select)
         return None
@@ -2293,6 +2314,11 @@ class SSHWorkbenchApp(App[None]):
         self.refresh_bindings()
         if self.checker is not None:
             self._start_round(resolve=False)
+        if self._backup_note is not None:
+            # The save's own result is shown by now; the note ends it.
+            slot = self.result.connection
+            self._show_result(f"{slot.message} {self._backup_note}", slot.glyph)
+            self._backup_note = None
         if self._export_problem is not None:
             saved = self.result.connection.message
             self._show_result(f"{saved} {self._export_problem}", Glyph.FAILURE)
