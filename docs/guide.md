@@ -188,7 +188,8 @@ How saving works:
 
 | Rule | Detail |
 | --- | --- |
-| Backup | The previous file is kept as `machines.toml.bak` next to it |
+| Backup | The previous file is kept as `machines.toml.bak` next to it. The backup is replaced only once the new file is in place, so a save that fails keeps both. If only the backup can't be replaced, the save stands and the result line says the backup holds an older copy |
+| Linked file | If the machine file is a symbolic link, the save writes the file it points to and the link stays. The backup and the state file stay next to the link |
 | One step | The new file replaces the old one in one step, so an interrupted save never leaves half a file |
 | Formatting | Saving writes the whole file in Workbench's own format. Comments and hand formatting are not kept: when the file has some, the first save says so and waits for a second **Ctrl+S**; deleting says so too |
 | Outside changes | If the file changed on disk since Workbench loaded it, for example in another editor or a synced folder, Workbench does not overwrite it. It reloads the list and keeps your form open, so you can check and save again |
@@ -268,12 +269,14 @@ For an alias, Workbench asks `ssh -G` which host and port the alias uses, at
 startup and on **R** only. `ssh -G` reads your whole SSH config, including any
 `Match exec` lines that run commands, so the 30-second timer reuses the last
 answer. Those commands run without Workbench's terminal, so they cannot draw
-on its screen. The details show `● online · via alias` rather than the host.
+on its screen. If `ssh -G` has not answered after 10 seconds, Workbench gives
+up on the alias and ends the commands it started. The details show
+`● online · via alias` rather than the host.
 
 | Timing rule | Why |
 | --- | --- |
 | **R** stays dimmed until the alias checks of the last startup or **R** have all reported | It never starts a second set of `ssh -G` runs beside them |
-| Saving a machine while those alias checks run keeps their answers; an alias you add or change in that save waits for **R** | `ssh -G` runs only at startup, on **R** and for **K** |
+| Saving a machine while those alias checks run keeps their answers, and an alias that was not found stays checking until they report; an alias you add or change in that save waits for **R** | `ssh -G` runs only at startup, on **R** and for **K** |
 | A 30-second check waits for any check still running | A slow check still shows its result |
 
 Only the checking symbol moves, and only while animations are on; set
