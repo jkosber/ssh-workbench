@@ -5,8 +5,10 @@ and shows the first problem under its field. Saving is the app's job: the form
 hands over a valid machine and shows any problem the save reports.
 """
 
+import asyncio
 import re
 from collections.abc import Callable, Collection, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -122,6 +124,25 @@ class Rings(RadioSet):
     def _highlight_pressed(self) -> None:
         for _ in range(max(self.pressed_index, 0)):
             self.action_next_button()
+
+    async def action_choose(self, step: int) -> None:
+        """Move the highlight `step` places from the filled ring and fill that
+        ring. The set turns the other ring off from a message; the keys after
+        this one wait for it, so a key read in the same batch sees one filled
+        ring."""
+        rings = list(self.query(RadioButton))
+        ring = rings[(self.pressed_index + step) % len(rings)]
+        move = self.action_next_button if step > 0 else self.action_previous_button
+        for _ in range(abs(step)):
+            move()
+        ring.value = True
+        with suppress(TimeoutError):
+            async with asyncio.timeout(1):
+                while (
+                    self.pressed_button is not ring
+                    or sum(other.value for other in rings) != 1
+                ):
+                    await asyncio.sleep(0)
 
 
 class FormButton(Button):
@@ -774,10 +795,16 @@ class KeyOptions(OptionList):
 
 
 class SystemChoice(Rings):
-    """The target system: Down and Space choose, Enter starts."""
+    """The target system: Up and Down choose, Enter starts."""
 
-    # Replaces RadioSet's Enter, which toggles; Space still does.
-    BINDINGS = [Binding("enter", "screen.start", "Start", show=False)]
+    # Replaces RadioSet's Enter, which toggles. Up and Down move the highlight
+    # and fill that ring; Space fills the highlighted ring, already filled.
+    BINDINGS = [
+        Binding("enter", "screen.start", "Start", show=False),
+        Binding("down,right", "choose(1)", "Next option", show=False),
+        Binding("up,left", "choose(-1)", "Previous option", show=False),
+        Binding("space", "choose(0)", "Choose", show=False),
+    ]
 
 
 class KeySetup(WorkbenchModal[KeyPlan | None]):
