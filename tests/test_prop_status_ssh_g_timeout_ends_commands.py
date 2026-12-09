@@ -139,6 +139,15 @@ with open(here / "held", "w") as held:
 """
 
 
+def removable(path: Path) -> bool:
+    """Removes the file, which Windows refuses while a process holds it open."""
+    try:
+        os.remove(path)
+    except PermissionError:
+        return False
+    return True
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows Job objects")
 def test_a_hanging_match_exec_command_ends_with_the_ssh_g_timeout_on_windows() -> None:
     with (
@@ -161,14 +170,9 @@ def test_a_hanging_match_exec_command_ends_with_the_ssh_g_timeout_on_windows() -
         # The sleeper had opened the file before the timeout.
         assert (here / "sleeper-pid").exists()
         deadline = time.monotonic() + 10
-        removed = False
-        while not removed and time.monotonic() < deadline:
-            try:
-                os.remove(here / "held")
-            except PermissionError:
-                time.sleep(0.05)
-            else:
-                removed = True
+        while not removable(here / "held") and time.monotonic() < deadline:
+            time.sleep(0.01)
+        removed = not (here / "held").exists()
         if not removed:
             for name in ("sleeper-pid", "spawner-pid"):
                 try:
