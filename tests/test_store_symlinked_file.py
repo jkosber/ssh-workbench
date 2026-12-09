@@ -48,7 +48,7 @@ def test_a_save_through_a_link_writes_the_target_and_keeps_the_link(
         root = Path(temporary)
         (root / "real").mkdir()
         target = root / "real" / "machines.toml"
-        target.write_text(format_machines(OLD), encoding="utf-8")
+        target.write_bytes(format_machines(OLD).encode("utf-8"))
         if os.name == "posix":
             target.chmod(0o640)
         mode = target.stat().st_mode
@@ -86,7 +86,7 @@ def test_a_regular_file_is_saved_without_resolving_its_path(
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         path = root / "machines.toml"
-        path.write_text(format_machines(OLD), encoding="utf-8")
+        path.write_bytes(format_machines(OLD).encode("utf-8"))
         _, loaded = read_machines(path)
         resolved: list[str] = []
         real_realpath = os.path.realpath
