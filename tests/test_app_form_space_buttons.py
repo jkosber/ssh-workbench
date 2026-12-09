@@ -2,18 +2,21 @@
 
 Space on Save saves once and closes the form; Space on Cancel closes it and
 writes nothing. A letter sent with the Space in one console read types into
-no field. With the rewrite warning, the first Space shows the warning and a
-second one saves. Fictional machines in tmp_path only.
+no field, and an Enter or a second Space sent with it does not save again.
+With the rewrite warning, the first Space shows the warning and a second one
+saves. Fictional machines in tmp_path only.
 """
 
 from contextlib import suppress
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from support import showing, wait_for
 from textual import events
 from textual.widgets import Input, Static
 
+from ssh_workbench import app as app_module
 from ssh_workbench.app import SSHWorkbenchApp
 from ssh_workbench.config import Machine, format_machines, parse_machines
 from ssh_workbench.forms import MachineForm
@@ -26,7 +29,7 @@ pytestmark = [
 GARDEN = Machine("garden", "Garden", alias="garden-host")
 WEB = Machine("web", "Web", alias="web-host")
 FIELDS = {"#form-id": "web", "#form-name": "Web", "#form-alias": "web-host"}
-CHARACTERS = {"space": " "}
+CHARACTERS = {"space": " ", "enter": "\r"}
 WARNING = "Saving rewrites the file without its comments"
 
 
@@ -48,6 +51,13 @@ async def open_filled_form(app: SSHWorkbenchApp, pilot) -> MachineForm:
     return form
 
 
+def counted_saves(monkeypatch: pytest.MonkeyPatch) -> Mock:
+    """The real save, counted."""
+    saves = Mock(wraps=app_module.save_machines)
+    monkeypatch.setattr(app_module, "save_machines", saves)
+    return saves
+
+
 def field_inputs(form: MachineForm) -> dict[str, Input]:
     """The form's inputs, held so their values can be read after it closes."""
     return {selector: form.query_one(selector, Input) for selector in FIELDS}
@@ -63,6 +73,8 @@ def values(inputs: dict[str, Input]) -> dict[str, str]:
         ("save", ["space"], [GARDEN, WEB]),
         ("save", ["space", "w"], [GARDEN, WEB]),
         ("save", ["w", "space"], [GARDEN, WEB]),
+        ("save", ["space", "enter"], [GARDEN, WEB]),
+        ("save", ["space", "space"], [GARDEN, WEB]),
         ("cancel", ["space"], [GARDEN]),
         ("cancel", ["space", "w"], [GARDEN]),
     ],
@@ -70,15 +82,22 @@ def values(inputs: dict[str, Input]) -> dict[str, str]:
         "space on save",
         "space then a letter on save",
         "a letter then space on save",
+        "space then enter on save",
+        "two spaces on save",
         "space on cancel",
         "space then a letter on cancel",
     ],
 )
 async def test_space_presses_save_and_cancel(
-    tmp_path: Path, button: str, keys: list[str], saved: list[Machine]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    button: str,
+    keys: list[str],
+    saved: list[Machine],
 ) -> None:
     text = format_machines((GARDEN,))
     app, path = saved_app(tmp_path, text)
+    saves = counted_saves(monkeypatch)
     async with app.run_test(size=(80, 24)) as pilot:
         form = await open_filled_form(app, pilot)
         inputs = field_inputs(form)
@@ -94,6 +113,7 @@ async def test_space_presses_save_and_cancel(
         assert len(app.screen_stack) == 1
         assert app.is_running
         assert values(inputs) == FIELDS
+    assert saves.call_count == (1 if button == "save" else 0)
     assert parse_machines(path.read_text(encoding="utf-8")) == saved
     if button == "cancel":
         assert path.read_text(encoding="utf-8") == text
