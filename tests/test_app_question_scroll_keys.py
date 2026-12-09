@@ -93,3 +93,46 @@ async def test_keys_scroll_a_long_question(
         assert parse_machines(path.read_text(encoding="utf-8")) == [STUDIO]
     else:
         assert path.read_text(encoding="utf-8") == COMMENTED_LONG
+
+
+@pytest.mark.parametrize("question", ["delete", "include"])
+async def test_up_and_down_step_one_row_after_the_terminal_grew_and_shrank(
+    tmp_path: Path, question: str
+) -> None:
+    path = tmp_path / "machines.toml"
+    path.write_text(COMMENTED_LONG, encoding="utf-8")
+    app = SSHWorkbenchApp(
+        parse_machines(COMMENTED_LONG), config_path=path, file_text=COMMENTED_LONG
+    )
+    async with app.run_test(size=(40, 16)) as pilot:
+        if question == "delete":
+            await pilot.press("x")
+            kind, frame_id = ConfirmDelete, "#confirm-delete"
+        else:
+            app.push_screen(ConfirmInclude(Path(LONG_PATH), True))
+            kind, frame_id = ConfirmInclude, "#confirm-include"
+        await wait_for(pilot, lambda: showing(app, kind))
+        await pilot.pause()
+        screen = app.screen
+        frame = screen.query_one(frame_id)
+        assert frame.max_scroll_y >= 2
+        await pilot.press("end")
+        await pilot.pause()
+        assert frame.scroll_y == frame.max_scroll_y
+        # Grown until the whole text fits, then back to the small size.
+        await pilot.resize_terminal(40, 60)
+        await wait_for(pilot, lambda: screen.size.height == 60)
+        await wait_for(pilot, lambda: frame.max_scroll_y == 0)
+        await pilot.pause()
+        assert frame.scroll_y == 0
+        await pilot.resize_terminal(40, 16)
+        await wait_for(pilot, lambda: screen.size.height == 16)
+        await wait_for(pilot, lambda: frame.max_scroll_y >= 2)
+        await pilot.pause()
+        assert frame.scroll_y == 0
+        for key, expected in (("down", 1), ("down", 2), ("up", 1), ("up", 0)):
+            await pilot.press(key)
+            await pilot.pause()
+            assert frame.scroll_y == expected, key
+            assert hint_is_last(screen, frame), key
+        assert app.is_running
