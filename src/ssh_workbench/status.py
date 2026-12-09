@@ -6,7 +6,9 @@ ICMP. `resolve_alias` asks native SSH (`ssh -G`) where an alias points; it runs
 only when the app asks, never on the status timer.
 """
 
+import os
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -93,10 +95,9 @@ def resolve_alias(alias: str, timeout: float = 10.0) -> AliasTarget | None:
             # ~/.ssh, not this folder (https://man.openbsd.org/ssh_config): no
             # test or native check puts one in the file it passes here.
             command += ["-F", str(override / "config")]
-        result = subprocess.run(
+        with subprocess.Popen(
             [*command, "--", alias],
             shell=False,
-            check=False,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             # On Windows a timeout still waits for every captured pipe to
@@ -104,16 +105,24 @@ def resolve_alias(alias: str, timeout: float = 10.0) -> AliasTarget | None:
             stderr=subprocess.DEVNULL,
             encoding="utf-8",
             errors="replace",
-            timeout=timeout,
             **_DETACHED,
-        )
+        ) as process:
+            try:
+                output, _ = process.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                _end_ssh_g(process)
+                raise
+            except BaseException:
+                # As subprocess.run does: ssh is not left running.
+                process.kill()
+                raise
     except SSHLaunchError, OSError, subprocess.SubprocessError:
         return None
-    if result.returncode != 0:
+    if process.returncode != 0:
         return None
     values: dict[str, str] = {}
     identity_files: list[str] = []
-    for line in result.stdout.splitlines():
+    for line in output.splitlines():
         key, _, value = line.partition(" ")
         if key.lower() == "identityfile":
             identity_files.append(value.strip())
@@ -133,6 +142,25 @@ def resolve_alias(alias: str, timeout: float = 10.0) -> AliasTarget | None:
         tuple(identity_files),
         values.get("identitiesonly", "no").lower() == "yes",
     )
+
+
+def _end_ssh_g(process: subprocess.Popen[str]) -> None:
+    """End ssh -G at its timeout and, on POSIX, every Match exec command it
+    started: ssh -G leads a session of its own, so its process group holds
+    those commands, and ending ssh alone would leave a hanging one running."""
+    if sys.platform == "win32":
+        # What subprocess.run does on a timeout: end ssh, then collect the
+        # threads that read its output.
+        process.kill()
+        process.communicate()
+        return
+    try:
+        # Before ssh is reaped, so the group's number cannot have been reused.
+        os.killpg(process.pid, signal.SIGKILL)
+    except OSError:
+        # The group is gone already or cannot be signalled: end ssh alone.
+        process.kill()
+    process.wait()
 
 
 def check_machine(
