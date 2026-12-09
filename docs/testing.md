@@ -101,7 +101,7 @@ SSH, with fictional keys in a temporary folder (`--help` lists the options).
 Run once with every step succeeding, once with `--test-status 255`, and
 press Ctrl+C once at each child: every run ends in a result line and the
 terminal works after each handoff. Look at the picker at 80x24, 60x20 and
-40x16: the marker follows Up and Down, Tab, Down, Space switches the system,
+40x16: the marker follows Up and Down, Tab, Down switches the system,
 and the hint row stays last.
 
 ### Login shells: `scripts/check_shells.py`
