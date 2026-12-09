@@ -66,13 +66,42 @@ def test_closed_or_unreachable_port_is_offline(
     assert port_open("fd7a:115c:a1e0::1", 22, timeout=0.5) is False
 
 
+class Finished:
+    """A Popen stand-in for an ssh -G that has already exited."""
+
+    def __init__(self, outcome: subprocess.CompletedProcess[str]) -> None:
+        self.args = outcome.args
+        self.returncode = outcome.returncode
+        self.output = outcome.stdout
+        self.timeouts: list[float | None] = []
+
+    def __enter__(self) -> Finished:
+        return self
+
+    def __exit__(self, *details: object) -> None:
+        pass
+
+    def communicate(
+        self, input: str | None = None, timeout: float | None = None
+    ) -> tuple[str, None]:
+        self.timeouts.append(timeout)
+        return self.output, None
+
+    def poll(self) -> int:
+        return self.returncode
+
+    def wait(self, timeout: float | None = None) -> int:
+        return self.returncode
+
+
 def substitute_ssh(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, outcome: object
 ) -> Mock:
     monkeypatch.setattr(status, "find_ssh", lambda: str(tmp_path / "ssh"))
     run = Mock(side_effect=outcome if isinstance(outcome, BaseException) else None)
-    run.return_value = outcome
-    monkeypatch.setattr(status.subprocess, "run", run)
+    if isinstance(outcome, subprocess.CompletedProcess):
+        run.return_value = Finished(outcome)
+    monkeypatch.setattr(status.subprocess, "Popen", run)
     return run
 
 
@@ -91,7 +120,6 @@ def test_resolve_alias_runs_ssh_g_without_a_shell(
     run.assert_called_once_with(
         [str(tmp_path / "ssh"), "-G", "--", "lab-host"],
         shell=False,
-        check=False,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         # A Match exec child that keeps a captured stderr open would make the
@@ -99,9 +127,9 @@ def test_resolve_alias_runs_ssh_g_without_a_shell(
         stderr=subprocess.DEVNULL,
         encoding="utf-8",
         errors="replace",
-        timeout=10.0,
         **DETACHED,
     )
+    assert run.return_value.timeouts == [10.0]
 
 
 def test_resolve_alias_reads_the_overridden_ssh_folder(
