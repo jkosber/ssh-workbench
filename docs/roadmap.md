@@ -167,6 +167,7 @@ in the pull request description.
 | - | The gate runs the suite with four pytest-xdist workers: the Windows `checks` job took 342 s, 304 s of it pytest, against 889 s before. `asyncio_default_fixture_loop_scope` is set, which ends pytest-asyncio's warning, and two tests wait for the layout and for End's scroll instead of reading the screen too early | [#63](https://github.com/jkosber/ssh-workbench/pull/63) | 0.4.3 |
 | - | Saves, `ssh -G` and alias state: a failed save keeps the previous backup, and a save whose backup cannot be replaced stands with a note on the result line; a save through a symbolic link writes its target and keeps the link; a hanging `Match exec` command ends with `ssh -G`'s timeout, through its process group on POSIX and a Job object on Windows; a save during R keeps an alias listed again checking; after a failed startup review a kept alias reaches the state file, and an unchanged state is not written | [#64](https://github.com/jkosber/ssh-workbench/pull/64) | 0.4.3 |
 | - | Form and key picker keys: the connection row highlights its filled ring, Tab after Cancel reaches the first field, Space presses the form's buttons, keys scroll a question that does not fit, and in K's picker Up and Down choose the target system, also when keys arrive together | [#65](https://github.com/jkosber/ssh-workbench/pull/65) | 0.4.3 |
+| - | Release 0.4.3 | [#66](https://github.com/jkosber/ssh-workbench/pull/66) | 0.4.3 |
 
 ## Deferred ideas
 
