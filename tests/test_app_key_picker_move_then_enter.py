@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from support import showing, wait_for
 from textual import events
+from textual.widgets import RadioButton
 
 from ssh_workbench.app import SSHWorkbenchApp
 from ssh_workbench.config import Machine, format_machines, parse_machines
@@ -46,6 +47,10 @@ CHARACTERS = {"enter": "\r", "escape": "\x1b", "tab": "\t", "space": " "}
         (["down", "enter", "down", "escape", "enter"], KeyPlan(CHOICES[1], False)),
         (["tab", "down", "space", "enter", "space"], KeyPlan(CHOICES[0], True)),
         (["down", "escape", "down", "enter"], None),
+        # Up and Down in the system list also fill the ring they reach.
+        (["tab", "down", "up", "enter"], KeyPlan(CHOICES[0], False)),
+        (["tab", "right", "enter"], KeyPlan(CHOICES[0], True)),
+        (["tab", "down", "space", "up", "space", "enter"], KeyPlan(CHOICES[0], False)),
     ],
     ids=[
         "key list",
@@ -56,6 +61,9 @@ CHARACTERS = {"enter": "\r", "escape": "\x1b", "tab": "\t", "space": " "}
         "keys after enter",
         "space after enter",
         "keys after escape",
+        "down then up in the system list",
+        "right in the system list",
+        "space after down and after up",
     ],
 )
 async def test_enter_starts_with_what_the_keys_before_it_reached(
@@ -75,3 +83,25 @@ async def test_enter_starts_with_what_the_keys_before_it_reached(
         await wait_for(pilot, lambda: len(app.screen_stack) == 1)
         await pilot.pause()
     assert results == [answer]
+
+
+async def test_the_system_list_ends_with_the_ring_the_keys_reached(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "machines.toml"
+    text = format_machines((GARDEN,))
+    path.write_text(text, encoding="utf-8")
+    app = SSHWorkbenchApp(parse_machines(text), config_path=path, file_text=text)
+    results: list[KeyPlan | None] = []
+    async with app.run_test() as pilot:
+        app.push_screen(KeySetup(GARDEN, CHOICES, None), results.append)
+        await wait_for(pilot, lambda: showing(app, KeySetup))
+        await pilot.pause()
+        rings = list(app.screen.query(RadioButton))
+        for key in ["tab", "down", "space", "up", "space", "enter"]:
+            app.post_message(events.Key(key, CHARACTERS.get(key)))
+        await wait_for(pilot, lambda: len(app.screen_stack) == 1)
+        await pilot.pause()
+        filled = [(ring.id, ring.value) for ring in rings]
+    assert results == [KeyPlan(CHOICES[0], False)]
+    assert filled == [("system-posix", True), ("system-windows", False)]
