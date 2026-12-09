@@ -2,7 +2,7 @@ import asyncio
 from unittest.mock import Mock
 
 import pytest
-from support import handoff
+from support import handoff, wait_for
 from textual.containers import VerticalScroll
 from textual.content import Span
 from textual.drivers.headless_driver import HeadlessDriver
@@ -407,8 +407,11 @@ async def test_return_preserves_scroll_and_literal_details(
     app = SSHWorkbenchApp([machine, MACHINES[1]])
     async with app.run_test(size=size) as pilot:
         await pilot.press("tab", "end")
-        await pilot.wait_for_scheduled_animations()
         pane = app.query_one("#machine-details", VerticalScroll)
+        # End scrolls only after the next refresh, then animates to the bottom.
+        await wait_for(
+            pilot, lambda: pane.max_scroll_y > 0 and pane.scroll_y == pane.max_scroll_y
+        )
         scroll_y = pane.scroll_y
         assert scroll_y > 0
         await pilot.press("c")
