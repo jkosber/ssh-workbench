@@ -30,7 +30,7 @@ Everything SSH Workbench does, in the order you meet it. For a first run, the
 
 | Task | Command |
 | --- | --- |
-| Install from GitHub | `uv tool install git+https://github.com/jkosber/ssh-workbench@v0.4.2` |
+| Install from GitHub | `uv tool install git+https://github.com/jkosber/ssh-workbench@v0.4.3` |
 | Install from a clone | `uv tool install .` in the clone |
 | Upgrade a GitHub install | The same `uv tool install` command with `--reinstall` and the new tag |
 | Upgrade a clone install | `git pull`, then `uv tool install --reinstall .` |
@@ -188,7 +188,7 @@ How saving works:
 | Rule | Detail |
 | --- | --- |
 | Backup | The previous file is kept as `machines.toml.bak` next to it. The backup is replaced only once the new file is in place, so a save that fails keeps both. If only the backup can't be replaced, the save stands and the result line says the backup holds an older copy |
-| Linked file | If the machine file is a symbolic link, the save writes the file it points to and the link stays. The backup and the state file stay next to the link |
+| Linked file | If the machine file is a symbolic link, the save writes the file it points to and the link stays. The backup and the state file stay next to the link. The save fails when the link is a loop, points into a folder that does not exist, or points to a file in a folder Workbench cannot write |
 | One step | The new file replaces the old one in one step, so an interrupted save never leaves half a file |
 | Formatting | Saving writes the whole file in Workbench's own format. Comments and hand formatting are not kept: when the file has some, the first save says so and waits for a second **Ctrl+S**; deleting says so too |
 | Outside changes | If the file changed on disk since Workbench loaded it, for example in another editor or a synced folder, Workbench does not overwrite it. It reloads the list and keeps your form open, so you can check and save again |
