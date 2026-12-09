@@ -41,8 +41,9 @@ CHARACTERS = {"enter": "\r", "escape": "\x1b", "tab": "\t", "space": " "}
         # Tab moves to the system list; Down then Space picks Windows.
         (["tab", "down", "space", "enter"], KeyPlan(CHOICES[0], True)),
         (["down", "tab", "down", "space", "enter"], KeyPlan(CHOICES[1], True)),
-        # Enter in the system list starts; it never only toggles a system.
-        (["tab", "down", "enter"], KeyPlan(CHOICES[0], False)),
+        # Down fills the ring it reaches; Enter in the system list then starts,
+        # it never only toggles a system.
+        (["tab", "down", "enter"], KeyPlan(CHOICES[0], True)),
         # Keys after the answer change nothing and answer again nothing.
         (["down", "enter", "down", "escape", "enter"], KeyPlan(CHOICES[1], False)),
         (["tab", "down", "space", "enter", "space"], KeyPlan(CHOICES[0], True)),
