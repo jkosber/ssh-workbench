@@ -180,7 +180,7 @@ in the pull request description.
 | - | Release 0.4.3 | [#66](https://github.com/jkosber/ssh-workbench/pull/66) | 0.4.3 |
 | - | `app.py` split into modules, behavior unchanged: the theme and the stylesheet in `theme.py`, the list, footer, result-line and key-panel widgets in `widgets.py`, URL and target wrapping and the details' widgets in `details.py`, key setup's wording helpers in `keysetup.py`, the link picker in `forms.py`; `exports.py` reads SSH config lines with `sshconfig.py`'s parser instead of a copy | [#67](https://github.com/jkosber/ssh-workbench/pull/67) | Unreleased |
 | - | Backlog sorted at the project's closeout: 19 rows are under Will not fix, each with its reason, 31 stay deferred, two of them new from pull request 67's CI runs, and one row is reworded | [#68](https://github.com/jkosber/ssh-workbench/pull/68) | Unreleased |
-| - | `AGENTS.md` names the native checks by pointing to the testing guide: the pattern it gave also matched `check_package.py` and `check_commits.py`, which the CI jobs run | - | Unreleased |
+| - | `AGENTS.md` names the native checks by pointing to the testing guide: the pattern it gave also matched `check_package.py` and `check_commits.py`, which the CI jobs run | [#69](https://github.com/jkosber/ssh-workbench/pull/69) | Unreleased |
 
 ## Deferred ideas
 
