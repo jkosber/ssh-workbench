@@ -10,8 +10,7 @@ No task is in progress.
 
 ## Next
 
-- Scoped refactor: split `app.py` into modules and remove the parser copy in
-  `exports.py`, behavior unchanged, after Task 30 and its release.
+Nothing is planned.
 
 ## Backlog
 
@@ -68,7 +67,7 @@ request for later ones. Each needs its own task before work starts.
 | The Include check does not follow the user's own `Include` files, compares names case-sensitively, and counts an `Include` of a same-named file in another folder | 13 |
 | Every `\` in a key path becomes `/`, also on Linux, where `\` is a legal file-name character | 13 |
 | The generated file is not rewritten at startup or after an outside reload; a hand-set `export_alias` waits for the next save | 13 |
-| `exports.py` copies `sshconfig.py`'s line parser and `store.py`'s error wording; the extra `chmod 600` calls repeat what the atomic write does | 13 |
+| `exports.py` copies `store.py`'s error wording, and its extra `chmod 600` calls repeat what the atomic write does | 13 |
 
 ### Tests and tooling
 
@@ -168,6 +167,7 @@ in the pull request description.
 | - | Saves, `ssh -G` and alias state: a failed save keeps the previous backup, and a save whose backup cannot be replaced stands with a note on the result line; a save through a symbolic link writes its target and keeps the link; a hanging `Match exec` command ends with `ssh -G`'s timeout, through its process group on POSIX and a Job object on Windows; a save during R keeps an alias listed again checking; after a failed startup review a kept alias reaches the state file, and an unchanged state is not written | [#64](https://github.com/jkosber/ssh-workbench/pull/64) | 0.4.3 |
 | - | Form and key picker keys: the connection row highlights its filled ring, Tab after Cancel reaches the first field, Space presses the form's buttons, keys scroll a question that does not fit, and in K's picker Up and Down choose the target system, also when keys arrive together | [#65](https://github.com/jkosber/ssh-workbench/pull/65) | 0.4.3 |
 | - | Release 0.4.3 | [#66](https://github.com/jkosber/ssh-workbench/pull/66) | 0.4.3 |
+| - | `app.py` split into modules, behavior unchanged: the theme and the stylesheet in `theme.py`, the list, footer, result-line and key-panel widgets in `widgets.py`, URL and target wrapping and the details' widgets in `details.py`, key setup's wording helpers in `keysetup.py`, the link picker in `forms.py`; `exports.py` reads SSH config lines with `sshconfig.py`'s parser instead of a copy | [#67](https://github.com/jkosber/ssh-workbench/pull/67) | Unreleased |
 
 ## Deferred ideas
 

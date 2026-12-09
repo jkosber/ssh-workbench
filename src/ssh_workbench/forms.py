@@ -1,4 +1,4 @@
-"""The machine form, the delete confirmation and the key-setup picker.
+"""The machine form, the delete confirmation, the key-setup and link pickers.
 
 The form checks a machine with `config.validate_machine`, the loader's own rules,
 and shows the first problem under its field. Saving is the app's job: the form
@@ -18,6 +18,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.content import Content
+from textual.geometry import Size
 from textual.screen import ModalScreen
 from textual.suggester import SuggestFromList
 from textual.visual import VisualType
@@ -34,7 +35,8 @@ from textual.widgets import (
 )
 from textual.widgets.option_list import Option
 
-from ssh_workbench.config import ConfigError, Machine, validate_machine
+from ssh_workbench.config import ConfigError, Link, Machine, validate_machine
+from ssh_workbench.details import wrap_url
 from ssh_workbench.display import display_text
 from ssh_workbench.exports import BACKUP_NAME, INCLUDE_LINE
 
@@ -1034,3 +1036,151 @@ def _place(message: str, line_numbers: Sequence[int]) -> tuple[str | None, str]:
         line = line_numbers[int(index) - 1]
         return field, f"Line {line}{f' {part}' if part else ''}: {text}"
     return field, text
+
+
+def link_prompt(name: str, url: str, width: int | None, on: bool) -> Content:
+    """A link option: its name, with the selection marker when `on`, over its
+    URL indented three cells. With a `width`, the URL wraps by `wrap_url` so no
+    line is wider than that. `name` and `url` are display text already."""
+    pieces = [url] if width is None else wrap_url(url, max(width - 3, 2))
+    return Content("\n").join(
+        [
+            marked(name, on),
+            *(Content.styled("   " + piece, "$text-muted") for piece in pieces),
+        ]
+    )
+
+
+class LinkOptions(OptionList):
+    """A machine's links, each a name over its URL, rebuilt for the list's width."""
+
+    # OptionList's own Enter delivers its choice as a later message, which a
+    # key typed after Enter could overtake; the picker chooses at once instead.
+    BINDINGS = [Binding("enter", "screen.choose", "Open", show=False)]
+
+    def __init__(self, links: Sequence[Link], id: str | None = None) -> None:
+        self._links = [
+            (display_text(link.name), display_text(link.url)) for link in links
+        ]
+        self._built_width: int | None = None
+        super().__init__(*self._build(None, None), id=id)
+
+    def _build(self, width: int | None, highlighted: int | None) -> list[Option]:
+        return [
+            Option(link_prompt(name, url, width, index == highlighted))
+            for index, (name, url) in enumerate(self._links)
+        ]
+
+    def get_content_width(self, container: Size, viewport: Size) -> int:
+        # The unwrapped width, so wrapping never feeds back into the frame's
+        # width, and one column for the scrollbar.
+        return 1 + max(
+            (
+                max(Content(name).cell_length + 1, Content(url).cell_length + 3)
+                for name, url in self._links
+            ),
+            default=0,
+        )
+
+    def on_resize(self) -> None:
+        # Built one column narrower than the list: the scrollbar narrows the
+        # region without a resize, and Textual would rewrap a URL piece to
+        # column 0.
+        width = self.size.width - 1
+        if width > 0 and width != self._built_width:
+            self._built_width = width
+            keep = self.highlighted
+            self.set_options(self._build(width, keep))
+            self.highlighted = keep
+
+    def mark(self, old: int | None, new: int | None) -> None:
+        """Move the selection marker from option `old` to option `new`."""
+        for index in (old, new):
+            if index is not None and index < len(self._links):
+                name, url = self._links[index]
+                self.replace_option_prompt_at_index(
+                    index, link_prompt(name, url, self._built_width, index == new)
+                )
+
+
+class LinkPicker(WorkbenchModal[Link | None]):
+    """Choose one of a machine's links; Escape cancels without opening anything."""
+
+    # A modal screen hides the app's bindings, so Q and Ctrl+Q are repeated here.
+    # Enter and Escape are not priority bindings: those run when the app reads
+    # the key, before a move read just ahead of them has reached the list. Keys
+    # reach these bindings in the order they arrive, and the first answer wins.
+    BINDINGS = [
+        Binding("enter", "choose", "Open"),
+        Binding("escape", "cancel", "Cancel"),
+        Binding("q,Q", "app.quit", "Quit"),
+        Binding("ctrl+q", "app.quit", "Quit", show=False),
+    ]
+    # Docked rows add nothing to the frame's auto width: the 24-cell hint row
+    # needs 28 with the border and padding.
+    # The machine name and the hint row stay; only the list scrolls.
+    DEFAULT_CSS = """
+    #link-picker {
+        min-width: 28;
+    }
+    #link-machine {
+        dock: top;
+    }
+    #link-picker > .hint {
+        dock: bottom;
+    }
+    #link-options {
+        border: none;
+        padding: 0;
+        scrollbar-size-vertical: 1;
+        height: auto;
+        width: auto;
+        max-width: 100%;
+    }
+    """
+
+    def __init__(self, machine: Machine) -> None:
+        super().__init__()
+        self.machine = machine
+        self._answered = False
+        self._marked: int | None = None
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="link-picker", classes="frame") as picker:
+            picker.border_title = "Open a link"
+            yield Static(
+                display_text(self.machine.name), id="link-machine", markup=False
+            )
+            yield LinkOptions(self.machine.links, id="link-options")
+            yield Static(
+                hint_row([("enter", "open"), ("esc", "cancel")]), classes="hint"
+            )
+
+    def on_mount(self) -> None:
+        options = self.query_one(OptionList)
+        options.highlighted = 0
+        options.focus()
+
+    def on_option_list_option_highlighted(
+        self, event: OptionList.OptionHighlighted
+    ) -> None:
+        self.query_one(LinkOptions).mark(self._marked, event.option_index)
+        self._marked = event.option_index
+
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
+        self._close(self.machine.links[event.option_index])
+
+    def action_choose(self) -> None:
+        index = self.query_one(OptionList).highlighted
+        if index is not None:
+            self._close(self.machine.links[index])
+
+    def action_cancel(self) -> None:
+        self._close(None)
+
+    def _close(self, link: Link | None) -> None:
+        # One console read can deliver several keys before the pop happens; a
+        # second dismissal would pop the browser screen itself.
+        if not self._answered:
+            self._answered = True
+            self.dismiss(link)

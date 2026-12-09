@@ -3,7 +3,6 @@
 import platform
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
-from enum import StrEnum
 from pathlib import Path
 from threading import Event, Thread
 
@@ -13,24 +12,9 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.content import Content
 from textual.css.query import NoMatches
-from textual.geometry import Size
 from textual.message import Message
-from textual.reactive import reactive
-from textual.theme import Theme
 from textual.widget import Widget
-from textual.widgets import (
-    Footer,
-    HelpPanel,
-    KeyPanel,
-    ListItem,
-    ListView,
-    Markdown,
-    OptionList,
-    Static,
-)
-from textual.widgets._footer import FooterKey
-from textual.widgets._key_panel import BindingsTable
-from textual.widgets.option_list import Option
+from textual.widgets import HelpPanel, ListItem, ListView, Static
 
 from ssh_workbench.aliases import (
     AliasMemory,
@@ -48,6 +32,12 @@ from ssh_workbench.config import (
     format_machines,
     read_machines,
 )
+from ssh_workbench.details import TARGET_BREAKS as TARGET_BREAKS
+from ssh_workbench.details import URL_BREAKS as URL_BREAKS
+from ssh_workbench.details import ConnectValue, LinkBlock, details_width
+from ssh_workbench.details import link_lines as link_lines
+from ssh_workbench.details import wrap_target as wrap_target
+from ssh_workbench.details import wrap_url as wrap_url
 from ssh_workbench.display import display_lines as _display_lines
 from ssh_workbench.display import display_text as _display_text
 from ssh_workbench.exports import (
@@ -65,11 +55,10 @@ from ssh_workbench.forms import (
     KeyChoice,
     KeyPlan,
     KeySetup,
+    LinkPicker,
     MachineForm,
-    WorkbenchModal,
-    hint_row,
-    marked,
 )
+from ssh_workbench.forms import link_prompt as link_prompt
 from ssh_workbench.keys import (
     KeySetupError,
     identity_paths,
@@ -80,6 +69,14 @@ from ssh_workbench.keys import (
     public_key_files,
     read_public_key,
     windows_install_command,
+)
+from ssh_workbench.keysetup import (
+    _agent_hint,
+    _home,
+    _key_choice,
+    _note,
+    _test_failed,
+    _unlisted_text,
 )
 from ssh_workbench.links import LinkResult, open_link
 from ssh_workbench.ssh import (
@@ -108,6 +105,21 @@ from ssh_workbench.store import (
     backup_path,
     save_machines,
 )
+from ssh_workbench.theme import APP_CSS, STATE_COLORS, WORKBENCH_THEME
+from ssh_workbench.theme import state_css as state_css
+from ssh_workbench.widgets import (
+    Glyph,
+    KeyFooter,
+    KeyHelp,
+    MachinePanes,
+    ResultLine,
+    RowMarker,
+    RowTarget,
+    RowUser,
+    StatusSymbol,
+)
+from ssh_workbench.widgets import KeyTable as KeyTable
+from ssh_workbench.widgets import ResultSlot as ResultSlot
 
 # Seconds between status rounds; the timer never runs ssh -G.
 STATUS_INTERVAL = 30.0
@@ -115,59 +127,8 @@ ANIMATION_TICK = 0.2
 # Seconds before keys held after Ctrl+S in the form are let go when Ctrl+S
 # never comes back up; it comes back within milliseconds otherwise.
 KEY_HOLD_LIMIT = 1.0
-SPINNER = "▖▘▝▗"
 _NO_HANDOFF = "Cannot hand off this terminal. Run SSH Workbench in a local terminal."
 
-# Workbench's own colors; Textual derives every shade from these. The look
-# comes only from Textual's theme, CSS and breakpoints: no second UI library.
-# pixel (pixelgui.com), considered in Task 20, is a TypeScript toolkit that
-# runs on Windows only through WSL.
-WORKBENCH_THEME = Theme(
-    name="workbench",
-    primary="#4FC1E9",
-    secondary="#7AA2F7",
-    accent="#F2B25C",
-    warning="#E5C07B",
-    error="#F18087",
-    success="#7FD48C",
-    foreground="#D8DEE9",
-    background="#10141B",
-    surface="#161B24",
-    panel="#1E2531",
-    dark=True,
-    variables={
-        "border": "#4FC1E9",
-        "border-blurred": "#2C3646",
-        # The pane divider and the rules under the label rows: 3:1 against
-        # the background and the surface. The focused pane's rule is the accent.
-        "divider": "#5A6B85",
-        "divider-focus": "#4FC1E9",
-        "footer-key-foreground": "#4FC1E9",
-        "footer-background": "#161B24",
-        "footer-description-foreground": "#AAB0BA",
-        "block-cursor-background": "#1D3A50",
-        "block-cursor-foreground": "#F2F6FA",
-        "block-cursor-text-style": "bold",
-        "block-cursor-blurred-background": "#1F2A38",
-        "block-cursor-blurred-foreground": "#D8DEE9",
-        "block-cursor-blurred-text-style": "none",
-        # Solid, so every pair can be measured: Textual's own "auto 60%" is
-        # only resolved against a background while drawing.
-        "text-muted": "#AAB0BA",
-    },
-)
-# Each state's colors, (symbol, word), as theme variables. Offline and not
-# checked share the muted color; their symbols tell them apart. Offline is
-# grey, not red: in a homelab a machine is often off on purpose, and red
-# should mean something to fix.
-STATE_COLORS: dict[State, tuple[str, str]] = {
-    State.ONLINE: ("$success", "$text-success"),
-    State.OFFLINE: ("$text-muted", "$text-muted"),
-    State.CHECKING: ("$secondary", "$text-secondary"),
-    State.UNKNOWN: ("$warning", "$text-warning"),
-    State.NOT_CHECKED: ("$text-muted", "$text-muted"),
-    State.NOT_FOUND: ("$error", "$text-error"),
-}
 # The states the header names, most urgent first. Not checked means status
 # checks are off, so it is left out.
 SUMMARY_ORDER = (
@@ -177,20 +138,6 @@ SUMMARY_ORDER = (
     State.CHECKING,
     State.ONLINE,
 )
-
-
-def state_css() -> str:
-    """The color rules for each state's list symbol and details status."""
-    return "".join(
-        f"""
-    StatusSymbol.state-{state.name.lower()} {{
-        color: {symbol};
-    }}
-    #machine-status.state-{state.name.lower()} {{
-        color: {word};
-    }}"""
-        for state, (symbol, word) in STATE_COLORS.items()
-    )
 
 
 @dataclass
@@ -229,85 +176,6 @@ class AliasesReviewed(Message):
     memory: AliasMemory | None = None
 
 
-class StatusSymbol(Widget):
-    """A machine's status symbol. Each state has its own shape; color and
-    motion are only added on top. Not a `Static`, so the name stays the row's
-    only one."""
-
-    DEFAULT_CSS = """
-    StatusSymbol {
-        width: 2;
-        height: 1;
-    }
-    """
-
-    state: reactive[State] = reactive(State.NOT_CHECKED)
-    frame: reactive[int] = reactive(0)
-
-    def __init__(self, state: State) -> None:
-        super().__init__(classes=f"state-{state.name.lower()}")
-        self.set_reactive(StatusSymbol.state, state)
-
-    def watch_state(self, state: State) -> None:
-        for other in State:
-            self.set_class(other is state, f"state-{other.name.lower()}")
-
-    def render(self) -> Content:
-        if self.state is State.CHECKING:
-            return Content(SPINNER[self.frame % len(SPINNER)])
-        return Content(self.state.symbol)
-
-
-class RowMarker(Widget):
-    """The selection marker in column 0 of a list row, shown on the highlighted
-    row. Not a `Static`, so the name stays the row's only one. The marker and
-    the band, not the bold name, show the selection: bold never carries meaning
-    on its own, because Windows Terminal draws bold as bright by default."""
-
-    def render(self) -> Content:
-        return Content("▌")
-
-
-class RowTarget(Widget):
-    """Where a machine connects, shown in its list row on wide terminals. Not a
-    `Static`, so the name stays the row's only one."""
-
-    DEFAULT_CSS = """
-    RowTarget {
-        display: none;
-        width: auto;
-        max-width: 50%;
-        height: 1;
-        padding-left: 1;
-        color: $text-muted;
-        text-wrap: nowrap;
-        text-overflow: ellipsis;
-    }
-    """
-
-    # A status check can change the text; the auto width follows it.
-    target: reactive[str] = reactive("", layout=True)
-
-    def __init__(self, target: str) -> None:
-        super().__init__(classes="row-target")
-        self.set_reactive(RowTarget.target, target)
-
-    def render(self) -> Content:
-        return Content(self.target)
-
-
-class RowUser(Widget):
-    """A direct machine's user, shown in its list row from 130 columns. Not a
-    `Static`, so the name stays the row's only one."""
-
-    def __init__(self, user: str) -> None:
-        super().__init__(classes="row-user")
-        self.user = user
-
-    def render(self) -> Content:
-        return Content(self.user)
-
-
 @dataclass(frozen=True)
 class LinkRequest:
     machine: Machine
@@ -321,597 +189,8 @@ class LinkFinished(Message):
     result: LinkResult
 
 
-def link_prompt(name: str, url: str, width: int | None, on: bool) -> Content:
-    """A link option: its name, with the selection marker when `on`, over its
-    URL indented three cells. With a `width`, the URL wraps by `wrap_url` so no
-    line is wider than that. `name` and `url` are display text already."""
-    pieces = [url] if width is None else wrap_url(url, max(width - 3, 2))
-    return Content("\n").join(
-        [
-            marked(name, on),
-            *(Content.styled("   " + piece, "$text-muted") for piece in pieces),
-        ]
-    )
-
-
-class LinkOptions(OptionList):
-    """A machine's links, each a name over its URL, rebuilt for the list's width."""
-
-    # OptionList's own Enter delivers its choice as a later message, which a
-    # key typed after Enter could overtake; the picker chooses at once instead.
-    BINDINGS = [Binding("enter", "screen.choose", "Open", show=False)]
-
-    def __init__(self, links: Sequence[Link], id: str | None = None) -> None:
-        self._links = [
-            (_display_text(link.name), _display_text(link.url)) for link in links
-        ]
-        self._built_width: int | None = None
-        super().__init__(*self._build(None, None), id=id)
-
-    def _build(self, width: int | None, highlighted: int | None) -> list[Option]:
-        return [
-            Option(link_prompt(name, url, width, index == highlighted))
-            for index, (name, url) in enumerate(self._links)
-        ]
-
-    def get_content_width(self, container: Size, viewport: Size) -> int:
-        # The unwrapped width, so wrapping never feeds back into the frame's
-        # width, and one column for the scrollbar.
-        return 1 + max(
-            (
-                max(Content(name).cell_length + 1, Content(url).cell_length + 3)
-                for name, url in self._links
-            ),
-            default=0,
-        )
-
-    def on_resize(self) -> None:
-        # Built one column narrower than the list: the scrollbar narrows the
-        # region without a resize, and Textual would rewrap a URL piece to
-        # column 0.
-        width = self.size.width - 1
-        if width > 0 and width != self._built_width:
-            self._built_width = width
-            keep = self.highlighted
-            self.set_options(self._build(width, keep))
-            self.highlighted = keep
-
-    def mark(self, old: int | None, new: int | None) -> None:
-        """Move the selection marker from option `old` to option `new`."""
-        for index in (old, new):
-            if index is not None and index < len(self._links):
-                name, url = self._links[index]
-                self.replace_option_prompt_at_index(
-                    index, link_prompt(name, url, self._built_width, index == new)
-                )
-
-
-class LinkPicker(WorkbenchModal[Link | None]):
-    """Choose one of a machine's links; Escape cancels without opening anything."""
-
-    # A modal screen hides the app's bindings, so Q and Ctrl+Q are repeated here.
-    # Enter and Escape are not priority bindings: those run when the app reads
-    # the key, before a move read just ahead of them has reached the list. Keys
-    # reach these bindings in the order they arrive, and the first answer wins.
-    BINDINGS = [
-        Binding("enter", "choose", "Open"),
-        Binding("escape", "cancel", "Cancel"),
-        Binding("q,Q", "app.quit", "Quit"),
-        Binding("ctrl+q", "app.quit", "Quit", show=False),
-    ]
-    # Docked rows add nothing to the frame's auto width: the 24-cell hint row
-    # needs 28 with the border and padding.
-    # The machine name and the hint row stay; only the list scrolls.
-    DEFAULT_CSS = """
-    #link-picker {
-        min-width: 28;
-    }
-    #link-machine {
-        dock: top;
-    }
-    #link-picker > .hint {
-        dock: bottom;
-    }
-    #link-options {
-        border: none;
-        padding: 0;
-        scrollbar-size-vertical: 1;
-        height: auto;
-        width: auto;
-        max-width: 100%;
-    }
-    """
-
-    def __init__(self, machine: Machine) -> None:
-        super().__init__()
-        self.machine = machine
-        self._answered = False
-        self._marked: int | None = None
-
-    def compose(self) -> ComposeResult:
-        with Vertical(id="link-picker", classes="frame") as picker:
-            picker.border_title = "Open a link"
-            yield Static(
-                _display_text(self.machine.name), id="link-machine", markup=False
-            )
-            yield LinkOptions(self.machine.links, id="link-options")
-            yield Static(
-                hint_row([("enter", "open"), ("esc", "cancel")]), classes="hint"
-            )
-
-    def on_mount(self) -> None:
-        options = self.query_one(OptionList)
-        options.highlighted = 0
-        options.focus()
-
-    def on_option_list_option_highlighted(
-        self, event: OptionList.OptionHighlighted
-    ) -> None:
-        self.query_one(LinkOptions).mark(self._marked, event.option_index)
-        self._marked = event.option_index
-
-    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        self._close(self.machine.links[event.option_index])
-
-    def action_choose(self) -> None:
-        index = self.query_one(OptionList).highlighted
-        if index is not None:
-            self._close(self.machine.links[index])
-
-    def action_cancel(self) -> None:
-        self._close(None)
-
-    def _close(self, link: Link | None) -> None:
-        # One console read can deliver several keys before the pop happens; a
-        # second dismissal would pop the browser screen itself.
-        if not self._answered:
-            self._answered = True
-            self.dismiss(link)
-
-
-class KeyFooter(Footer):
-    """The compact footer: a grid of keys whose column count follows the
-    terminal width, so every key stays on screen, on one to three rows."""
-
-    DEFAULT_CSS = """
-    KeyFooter {
-        layout: grid;
-        grid-columns: auto;
-        grid-gutter: 0 2;
-        height: auto;
-        padding: 0 1;
-    }
-    KeyFooter.-compact FooterKey {
-        margin-right: 0;
-    }
-    """
-
-    @staticmethod
-    def columns_for(width: int, keys: int) -> int:
-        """Grid columns for `keys` keys on a terminal `width` columns wide."""
-        if width >= 80:
-            return keys
-        if width >= 45:
-            return 5
-        return 3
-
-    def compose(self) -> ComposeResult:
-        yield from super().compose()
-        # Footer has just set one grid column per key.
-        self.styles.grid_size_columns = self.columns_for(
-            self.app.size.width, self.styles.grid_size_columns
-        )
-
-    def on_resize(self) -> None:
-        if keys := len(self.query(FooterKey)):
-            self.styles.grid_size_columns = self.columns_for(self.app.size.width, keys)
-
-
-class Glyph(StrEnum):
-    """The mark before each result."""
-
-    SUCCESS = "●"
-    FAILURE = "×"
-    OPENED = "›"
-    OTHER = "·"
-
-
-GLYPH_STYLES: dict[Glyph, str] = {
-    Glyph.SUCCESS: "$success",
-    Glyph.FAILURE: "$error",
-    Glyph.OPENED: "$success",
-    Glyph.OTHER: "$text-muted",
-}
-
-
-class ResultSlot(Static):
-    """One result: a glyph, then the message as literal text, wrapped to the
-    slot's width and cut with an ellipsis after its last allowed row.
-    Hidden until set."""
-
-    DEFAULT_CSS = """
-    ResultSlot {
-        display: none;
-        height: auto;
-        text-wrap: nowrap;
-    }
-    """
-
-    def __init__(self, *, id: str) -> None:
-        super().__init__(id=id, markup=False)
-        self._message = ""
-        self._glyph = Glyph.OTHER
-
-    @property
-    def message(self) -> str:
-        """The text without the glyph; empty when unset."""
-        return self._message
-
-    @property
-    def glyph(self) -> Glyph:
-        return self._glyph
-
-    def set(self, message: str, glyph: Glyph) -> None:
-        self._message = message
-        self._glyph = glyph
-        self.display = True
-        self.update(Content.assemble((glyph, GLYPH_STYLES[glyph]), " ", message))
-
-    def _cap(self) -> int:
-        """Rows this slot may take. Alone, the newest takes the whole line: 3
-        rows, 2 when short. Above the older one it takes a row less, and the
-        older one takes 1."""
-        if not self.has_class("-newest"):
-            return 1
-        rows = 2 if self.screen.has_class("-short") else 3
-        older = any(
-            isinstance(slot, ResultSlot) and slot.message for slot in self.siblings
-        )
-        return rows - 1 if older else rows
-
-    def render(self) -> Content:
-        width = self.size.width
-        # Textual renders at width 0 first, and Content.wrap(0) raises.
-        if width <= 0 or not self._message:
-            return Content("")
-        text = Content.assemble(
-            (self._glyph, GLYPH_STYLES[self._glyph]), " ", self._message
-        )
-        lines = text.wrap(width)
-        cap = self._cap()
-        if len(lines) > cap:
-            # The wrap drops the spaces where it broke the lines.
-            cut = Content(" ").join(lines[cap - 1 :])
-            lines = [*lines[: cap - 1], cut.truncate(width, ellipsis=True)]
-        return Content("\n").join(lines)
-
-
-class ResultLine(Vertical):
-    """The last connection result and the last link result, newest first:
-    a link result that arrives during an SSH session never erases its exit
-    status. One blank row until something happens."""
-
-    def compose(self) -> ComposeResult:
-        yield ResultSlot(id="connection-status")
-        yield ResultSlot(id="link-status")
-
-    @property
-    def connection(self) -> ResultSlot:
-        """Connections, key setup, saves, deletes, U and Include answers."""
-        return self.query_one("#connection-status", ResultSlot)
-
-    @property
-    def link(self) -> ResultSlot:
-        return self.query_one("#link-status", ResultSlot)
-
-    def show(self, slot: ResultSlot, message: str, glyph: Glyph) -> None:
-        """Show `message` in `slot`, which becomes the newest, at the top."""
-        for other in self.query(ResultSlot):
-            other.set_class(other is slot, "-newest")
-        self.move_child(slot, before=0)
-        slot.set(message, glyph)
-        self.refresh_slots()
-
-    def refresh_slots(self) -> None:
-        """Wrap and cut both slots again: their rows depend on the width, the
-        screen's height class and which one is newest."""
-        for slot in self.query(ResultSlot):
-            slot.refresh(layout=True)
-
-
-# The keys the key panel lists before Workbench's own, with Textual's
-# descriptions in lowercase. Textual's other keys are left out, so these five
-# show without scrolling in the smallest panel.
-NAVIGATION_KEYS = ("up", "down", "tab", "pageup", "pagedown")
-
-
-class KeyTable(BindingsTable):
-    """The key panel's rows: the navigation keys, then Workbench's own keys
-    as the footer shows them, in `BINDINGS` order with the first key of each
-    action ("c connect"). Descriptions lowercase; plain text, without markup."""
-
-    def render(self) -> Content:
-        active = self.screen.active_bindings
-        display = self.app.get_key_display
-        navigation = [
-            (display(active[key].binding), active[key].binding.description.lower())
-            for key in NAVIGATION_KEYS
-            if key in active
-        ]
-        # Like the footer, skip hidden bindings (ctrl+q, which Textual's App
-        # binds first) and keep each action's first key.
-        actions: dict[str, Binding] = {}
-        for node, binding, _, _ in active.values():
-            if node is self.app and binding.show and not binding.system:
-                actions.setdefault(binding.action, binding)
-        workbench = [
-            (display(binding), binding.description.lower())
-            for binding in actions.values()
-        ]
-        width = max(
-            (Content(keys).cell_length for keys, _ in navigation + workbench),
-            default=0,
-        )
-        key_style = self.get_visual_style("bindings-table--key")
-        description_style = self.get_visual_style("bindings-table--description")
-        lines: list[Content] = []
-        for section in (navigation, workbench):
-            # A blank row above each section, as in Textual's own table.
-            lines.append(Content())
-            lines.extend(
-                Content.assemble(
-                    " " * (width - Content(keys).cell_length),
-                    (keys, key_style),
-                    " ",
-                    (description, description_style),
-                )
-                for keys, description in section
-            )
-        return Content("\n").join(lines)
-
-
-class KeyList(KeyPanel):
-    """Textual's key panel, listing `KeyTable`'s rows."""
-
-    def compose(self) -> ComposeResult:
-        yield KeyTable(shrink=True, expand=False)
-
-
-class KeyHelp(HelpPanel):
-    """Textual's help panel with `KeyList` in place of its key panel. It mounts
-    in `#panes` on its own layer: on the screen, Textual's split shrank the
-    footer or, overlaid, covered its right end."""
-
-    def compose(self) -> ComposeResult:
-        yield Markdown(id="widget-help")
-        yield KeyList(id="keys-help")
-
-
 # What a direct machine's `connect` value starts with.
 DIRECT = "direct · "
-
-# A URL too wide for its column breaks before one of the first set, or, with
-# none of those in reach, before one of the second.
-URL_BREAKS = ("/?&#", ".-")
-
-
-def _wrap_at(text: str, width: int, cut: Callable[[int, int], int | None]) -> list[str]:
-    """`text` in lines of at most `width` cells (2 at least) that join back
-    to it. Cells are counted per character, so this holds for text whose cell
-    length is the sum of its characters' cells: a variation selector widens
-    the character before it, and a line that holds one can be wider. While
-    the rest is too wide, a line ends at `cut(start, end)`: an
-    index after `start`, where the line began, and up to `end`, the index
-    right after the widest prefix that fits. With None it ends at `end`."""
-    width = max(width, 2)
-    # Cells, never len(): wide and combining characters are not one cell.
-    cells = [Content(character).cell_length for character in text]
-    rest = sum(cells)
-    lines: list[str] = []
-    start = 0
-    while rest > width:
-        # At least one character fits.
-        end = start + 1
-        used = cells[start]
-        while used + cells[end] <= width:
-            used += cells[end]
-            end += 1
-        index = cut(start, end)
-        if index is None:
-            index = end
-        lines.append(text[start:index])
-        rest -= sum(cells[start:index])
-        start = index
-    lines.append(text[start:])
-    return lines
-
-
-def wrap_url(text: str, width: int) -> list[str]:
-    """`text` in lines of at most `width` cells (2 at least) that join back
-    to it, for text whose cell length is the sum of its characters' cells
-    (see _wrap_at: a variation selector breaks that). While the rest is too
-    wide, a line ends before the last `/`, `?`, `&` or `#` that keeps it
-    within the width, else before the last `.` or `-` that does, else at
-    the width. From a width of the scheme's length plus 3, which holds a
-    leading `scheme://` whole, its two slashes never start a line."""
-    head, separator, _ = text.partition("://")
-    scheme = (
-        separator
-        and head.isascii()
-        and head[:1].isalpha()
-        and all(character.isalnum() or character in "+.-" for character in head)
-    )
-    kept = {len(head) + 1, len(head) + 2} if scheme else set()
-
-    def cut(start: int, end: int) -> int | None:
-        return next(
-            (
-                index
-                for breaks in URL_BREAKS
-                for index in range(end, start, -1)
-                if text[index] in breaks and index not in kept
-            ),
-            None,
-        )
-
-    return _wrap_at(text, width, cut)
-
-
-# A direct target too wide for its row breaks before one of these in its
-# address, when its port's colon and its `@` are both out of reach.
-TARGET_BREAKS = ".-"
-
-
-def wrap_target(text: str, width: int, host_at: int, port_at: int | None) -> list[str]:
-    """A direct target, `user@address:port`, in lines of at most `width`
-    cells (2 at least) that join back to it. The address starts at `host_at`
-    and the port's colon is at `port_at`. While the rest is too wide, a line
-    ends before the port's colon, else after the `@`, else at the last place
-    in the address that keeps it within the width: before a `.` or `-`, or
-    after a `:` that no `:` follows. Else it ends at the width. So a port
-    stays whole on any row wide enough for it, and from 7 cells no row of an
-    IPv6 address starts with a colon, like a port."""
-    address_end = len(text) if port_at is None else port_at
-
-    def cut(start: int, end: int) -> int | None:
-        for index in (port_at, host_at):
-            if index is not None and start < index <= end:
-                return index
-        return next(
-            (
-                index
-                for index in range(min(end, address_end), max(start, host_at), -1)
-                if (index < address_end and text[index] in TARGET_BREAKS)
-                or (text[index - 1] == ":" and text[index] != ":")
-            ),
-            None,
-        )
-
-    return _wrap_at(text, width, cut)
-
-
-def link_lines(links: Sequence[Link], width: int, stacked: bool) -> list[Content]:
-    """A machine's links in `width` cells. Side by side, each name sits in a
-    column of the widest name's width, at most 20, and its URL wraps inside
-    the column after it. Stacked, each name has its own line and its URL
-    follows, indented two. URL lines keep within the width as far as
-    wrap_url does: a URL with a variation selector can be wider."""
-    if width < 1 or not links:
-        return []
-    shown = [(_display_text(link.name), _display_text(link.url)) for link in links]
-    lines: list[Content] = []
-    if stacked:
-        for name, url in shown:
-            lines.append(Content(name).truncate(width, ellipsis=True))
-            lines.extend(Content(f"  {piece}") for piece in wrap_url(url, width - 2))
-        return lines
-    column = min(20, max(Content(name).cell_length for name, _ in shown))
-    indent = " " * (column + 4)
-    for name, url in shown:
-        first, *rest = wrap_url(url, width - 4 - column)
-        lines.append(
-            Content.assemble(
-                "  ",
-                Content(name).truncate(column, ellipsis=True, pad=True),
-                "  ",
-                first,
-            )
-        )
-        lines.extend(Content(f"{indent}{piece}") for piece in rest)
-    return lines
-
-
-def details_width(width: int) -> int:
-    """The details pane's width on a screen `width` columns wide: all of it
-    under 60, where the panes stack, else what the list pane's CSS width
-    (40%, at least 24, at most 56, or 80 from 130 columns) leaves."""
-    if width < 60:
-        return width
-    return width - max(24, min(80 if width >= 130 else 56, int(width * 0.4)))
-
-
-class LinkBlock(Widget):
-    """The selected machine's links, drawn from the widget's own width, so its
-    height is right on the first frame after a selection change or a resize.
-    URLs are plain text; a terminal that detects URLs itself may still make
-    them clickable, which is outside the app's control."""
-
-    links: reactive[tuple[Link, ...]] = reactive((), layout=True)
-    stacked: reactive[bool] = reactive(False, layout=True)
-
-    def render(self) -> Content:
-        return Content("\n").join(link_lines(self.links, self.size.width, self.stacked))
-
-    def get_content_height(self, container: Size, viewport: Size, width: int) -> int:
-        return len(link_lines(self.links, width, self.stacked))
-
-
-class ConnectValue(Static):
-    """The details' `connect` value. Its text stays one line. Drawn, a direct
-    target wider than the row is cut by `wrap_target`, so no row ends inside
-    the port; like `LinkBlock`, it draws from its own width."""
-
-    _text = Content("")
-    _target: tuple[int, int, int, int | None] | None = None
-
-    def show(
-        self, text: Content, target: tuple[int, int, int, int | None] | None
-    ) -> None:
-        """`text`, with where a direct target starts and ends in it and
-        `wrap_target`'s two indexes, or None for an alias."""
-        self._text = text
-        self._target = target
-        self.update(text)
-
-    def _drawn(self, width: int) -> Content:
-        if self._target is None:
-            return self._text
-        start, end, host_at, port_at = self._target
-        target = self._text.plain[start:end]
-        if Content(target).cell_length <= width:
-            return self._text
-        pieces = wrap_target(target, width, host_at, port_at)
-        return Content.assemble(self._text[:start], "\n".join(pieces), self._text[end:])
-
-    def render(self) -> Content:
-        return self._drawn(self.size.width)
-
-    def get_content_height(self, container: Size, viewport: Size, width: int) -> int:
-        if width < 1:
-            return 0
-        return self._drawn(width).get_height(self.styles, width)
-
-
-class MachinePanes(Vertical):
-    """The browser panes. A save rebuilds them in place: `App.recompose` would
-    rebuild whichever screen is active, which can be an open form."""
-
-    def compose(self) -> ComposeResult:
-        yield from self.app.compose_panes()
-
-    def on_mount(self) -> None:
-        self.cap_list()
-
-    def on_resize(self) -> None:
-        # The screen's breakpoint classes are already updated here.
-        self.cap_list()
-        # A height-only resize changes no width in the result line, so it
-        # gets no resize of its own, yet the height class sets its rows.
-        self.app.result.refresh_slots()
-
-    def cap_list(self) -> None:
-        """Stacked, the list and its two-row label take at most 40% of the
-        screen. A ListView of auto height never scrolls, and CSS cannot take
-        the label row off a fraction of the screen, so the cap is set here."""
-        # None on the empty screen, which has no list to cap.
-        machine_list = self.app._machine_list()
-        if machine_list is None:
-            return
-        machine_list.styles.max_height = (
-            max(1, int(0.4 * self.screen.size.height) - 2)
-            if self.screen.has_class("-narrow")
-            else None
-        )
 
 
 class SSHWorkbenchApp(App[None]):
@@ -950,248 +229,7 @@ class SSHWorkbenchApp(App[None]):
         Binding("q,Q", "quit", "quit"),
         Binding("ctrl+q", "quit", "quit", show=False),
     ]
-    CSS = (
-        state_css()
-        + """
-    #app-header {
-        height: 1;
-        background: $panel;
-    }
-    #app-title {
-        width: auto;
-        padding: 0 1;
-        background: $primary;
-        color: $background;
-        text-style: bold;
-    }
-    #app-summary {
-        width: 1fr;
-        padding: 0 1;
-        text-align: right;
-        color: $text-muted;
-        text-wrap: nowrap;
-        text-overflow: ellipsis;
-    }
-    #panes, #browser {
-        height: 1fr;
-    }
-    #panes {
-        layers: base help;
-    }
-    HelpPanel {
-        split: initial;
-        dock: right;
-        layer: help;
-        width: 30;
-        height: 100%;
-    }
-    /* Textual's KeyPanel draws keys in $text-accent; keys are $primary here,
-       as in the footer. */
-    KeyTable > .bindings-table--key {
-        color: $primary;
-    }
-    .pane {
-        height: 1fr;
-    }
-    #list-pane {
-        width: 40%;
-        min-width: 24;
-        max-width: 56;
-    }
-    Screen.-xwide #list-pane {
-        max-width: 80;
-    }
-    #details-pane {
-        width: 1fr;
-        border-left: solid $divider;
-    }
-    .pane-label {
-        height: 2;
-        padding: 0 1;
-        border-bottom: solid $divider;
-    }
-    .pane.-focused > .pane-label {
-        border-bottom: heavy $divider-focus;
-    }
-    #list-pane.-focused #list-title {
-        color: $primary;
-    }
-    #list-title {
-        width: auto;
-    }
-    #list-position {
-        width: 1fr;
-        text-align: right;
-        color: $text-muted;
-    }
-    #details-name {
-        width: 1fr;
-        text-style: bold;
-        text-wrap: nowrap;
-        text-overflow: ellipsis;
-    }
-    #details-id {
-        width: auto;
-        max-width: 50%;
-        color: $text-muted;
-        text-wrap: nowrap;
-        text-overflow: ellipsis;
-    }
-    #machine-list, #machine-details {
-        height: 1fr;
-        background: $surface;
-        scrollbar-size-vertical: 1;
-        scrollbar-color: $divider;
-        scrollbar-background: $surface;
-    }
-    #machine-list ListItem {
-        height: 1;
-        padding: 0 1 0 0;
-    }
-    #machine-list ListItem Horizontal {
-        height: 1;
-    }
-    RowMarker {
-        width: 1;
-        height: 1;
-        color: $primary;
-        visibility: hidden;
-    }
-    #machine-list ListItem.-highlight RowMarker {
-        visibility: visible;
-    }
-    /* Textual makes every part of the focused selected row bold; only the
-       name stays bold. */
-    #machine-list:focus > ListItem.-highlight {
-        text-style: none;
-    }
-    #machine-list:focus > ListItem.-highlight Static {
-        text-style: bold;
-    }
-    RowUser {
-        display: none;
-        width: 15%;
-        height: 1;
-        padding-left: 1;
-        color: $text-muted;
-        text-wrap: nowrap;
-        text-overflow: ellipsis;
-    }
-    /* The column header lines up with the rows: its lead matches the marker
-       and symbol, its right padding the row's padding and the list's gutter. */
-    #list-columns {
-        display: none;
-        height: 1;
-        padding: 0 2 0 0;
-        background: $surface;
-        color: $text-muted;
-    }
-    #list-columns Static {
-        text-wrap: nowrap;
-        text-overflow: ellipsis;
-    }
-    #list-columns .col-lead {
-        width: 3;
-    }
-    #list-columns .col-name {
-        width: 1fr;
-    }
-    #list-columns .col-target {
-        width: 35%;
-        padding-left: 1;
-    }
-    #list-columns .col-user {
-        width: 15%;
-        padding-left: 1;
-    }
-    #machine-list Static {
-        width: 1fr;
-        text-wrap: nowrap;
-        text-overflow: ellipsis;
-    }
-    #machine-details {
-        padding: 0 1;
-        scrollbar-gutter: stable;
-    }
-    .field-row {
-        height: auto;
-    }
-    .field-label {
-        width: 11;
-        color: $text-muted;
-    }
-    .field-value {
-        width: 1fr;
-    }
-    #machine-links-row {
-        margin-top: 1;
-    }
-    #machine-links-none {
-        color: $text-muted;
-    }
-    LinkBlock {
-        height: auto;
-    }
-    /* Under 48 columns of details pane; set by SSHWorkbenchApp._stack_details. */
-    #machine-details.-stacked .field-row {
-        layout: vertical;
-    }
-    #machine-details.-stacked .field-label {
-        width: 1fr;
-    }
-    #result-line {
-        height: auto;
-        min-height: 1;
-        max-height: 3;
-        background: $surface;
-        padding: 0 1;
-    }
-    #empty-state {
-        height: 1fr;
-        padding: 1 2;
-        scrollbar-size-vertical: 1;
-        scrollbar-color: $divider;
-        scrollbar-background: $background;
-    }
-    #empty-state Static {
-        color: $text-muted;
-    }
-
-    Screen.-narrow #browser {
-        layout: vertical;
-    }
-    /* Stacked, the list's height is capped by MachinePanes. */
-    Screen.-narrow #list-pane {
-        width: 1fr;
-        min-width: 0;
-        max-width: 100%;
-        height: auto;
-    }
-    Screen.-narrow #machine-list {
-        height: auto;
-    }
-    Screen.-narrow #details-pane {
-        width: 1fr;
-        height: 1fr;
-        border-left: none;
-    }
-    Screen.-wide RowTarget, Screen.-xwide RowTarget {
-        display: block;
-    }
-    Screen.-xwide RowTarget {
-        width: 35%;
-    }
-    Screen.-xwide RowUser, Screen.-xwide #list-columns {
-        display: block;
-    }
-    Screen.-xwide #machine-list {
-        scrollbar-gutter: stable;
-    }
-    Screen.-short #result-line {
-        max-height: 2;
-    }
-    """
-    )
+    CSS = APP_CSS
 
     def __init__(
         self,
@@ -2855,42 +1893,6 @@ class SSHWorkbenchApp(App[None]):
         )
 
 
-def _home() -> Path | None:
-    try:
-        return Path.home()
-    except RuntimeError:
-        return None
-
-
-def _note(line: str) -> None:
-    """Print an informational line while the terminal is handed over. A stdout
-    that fails loses the line, never the handoff: Textual 8.2.8 resumes only
-    when its suspend block exits normally."""
-    try:
-        print(line, flush=True)
-    except OSError, ValueError:
-        pass
-
-
-def _test_failed(
-    machine: Machine, setting: str | None, status: int | None, hint: str | None
-) -> str:
-    """Why the login test did not show key login works; `status` is None when
-    Ctrl+C interrupted it, and an interrupted test says nothing about keys."""
-    if status is None:
-        message = "The key was installed, but the login test was interrupted."
-    else:
-        message = (
-            "The key was installed, but key-only login failed "
-            f"(SSH exited with status {status})."
-        )
-        if hint:
-            message += f" {hint}"
-    if setting != machine.key:
-        message += " The key was not saved as this machine's key."
-    return message
-
-
 def _has_public_key(private: Path) -> bool:
     try:
         read_public_key(private.with_name(f"{private.name}.pub"))
@@ -2909,70 +1911,3 @@ def _unlisted_keys(target: AliasTarget | None, folder: Path) -> list[str]:
         for private in identity_paths(target.identity_files, folder)
         if private.is_file() and not _has_public_key(private)
     ]
-
-
-def _unlisted_text(names: Sequence[str]) -> str | None:
-    if not names:
-        return None
-    if len(names) == 1:
-        return (
-            f"Not listed: {names[0]}, which your SSH config offers, has no valid "
-            ".pub file."
-        )
-    listed = f"{', '.join(names[:-1])} and {names[-1]}"
-    return (
-        f"Not listed: {listed}, which your SSH config offers, have no valid .pub file."
-    )
-
-
-def _identity_value(private: Path, home: Path | None) -> str:
-    if home is not None and private.parent == home / ".ssh":
-        return f"~/.ssh/{private.name}"
-    value = str(private)
-    return f'"{value}"' if " " in value else value
-
-
-def _agent_hint(alias: str, private: Path, home: Path | None) -> str:
-    return (
-        f"Your SSH config names {private.name}.pub for {alias}, which SSH uses "
-        "only through an agent that holds the key; without one, add this line "
-        f"under Host {alias}: IdentityFile {_identity_value(private, home)}"
-    )
-
-
-def _key_choice(
-    machine: Machine,
-    target: AliasTarget | None,
-    private: Path,
-    label: str,
-    home: Path | None,
-    create: bool = False,
-) -> KeyChoice:
-    """A choice that an alias's own SSH config does not name explains the line
-    it would need; Workbench never edits that config."""
-    alias = machine.alias
-    if alias is None:
-        return KeyChoice(private, label, create)
-    if target is None:
-        # Without an answer from ssh -G, which keys the config names is unknown.
-        note = (
-            f"Your SSH config couldn't be read for {alias}, so Workbench can't "
-            "tell whether it names this key."
-        )
-        return KeyChoice(private, label, create, note, note)
-    line = f"IdentityFile {_identity_value(private, home)}"
-    note = (
-        f"Your SSH config doesn't name this key for {alias}. Add this line under "
-        f"Host {alias}; Workbench never edits the config: {line}"
-    )
-    if target is not None and target.identities_only:
-        hint = (
-            f"Your SSH config offers only its own keys for {alias} (IdentitiesOnly); "
-            f"add this line under Host {alias}: {line}"
-        )
-    else:
-        hint = (
-            f"Your SSH config doesn't name this key for {alias}; add this line "
-            f"under Host {alias}: {line}"
-        )
-    return KeyChoice(private, label, create, note, hint)
