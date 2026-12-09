@@ -102,11 +102,10 @@ request for later ones. Each needs its own task before work starts.
 | Nothing keeps `PACKAGE_MODULES` in `scripts/package_smoke.py` complete: a new module left out of it and imported lazily would escape the loader check's `SyntaxWarning` test without notice | 26 |
 | `UV_COMPILE_BYTECODE=1` in the environment makes the package check's `uv pip install` compile the wheel, which hides a `SyntaxWarning` from both stderr checks; the precompile test checks only the flag | 26 |
 | `scripts/check_terminal.py` replaces only Connect: K reaches the real `ssh-keygen` and then SSH through the real SSH config, although the script's docstring says it never invokes SSH; a discarded manual run started ssh-keygen this way | 24 |
-| `test_return_preserves_scroll_and_literal_details` can check End's scroll before it starts: Textual defers it to the next refresh, `wait_for_scheduled_animations` then finds no animation to wait for, and `scroll_y` is still 0. [Task 25's emulation](validation.md#task-25-details-reset-before-the-next-frame-2026-10-30) with 30 ms late timers failed there in 6 of 60 cases with the fix and 12 of 60 before it | 25 |
-| pytest-asyncio warns on every run that `asyncio_default_fixture_loop_scope` is unset and that a later version will default it to function scope; the suite's one async fixture, `no_app_connections`, has function scope, so setting the option should only end the warning (not tried) | [#53](https://github.com/jkosber/ssh-workbench/pull/53) |
-| `test_initial_selection_order_and_keyboard_details` fails at times with `TEXTUAL_FPS=30`, on `main` too: after Up or Down the details' `links` row is still empty when the test reads it. The only failure in a full run at that rate once the footer waits were in | [#58](https://github.com/jkosber/ssh-workbench/pull/58) |
 | setup-uv v10.4.0 adds a `require-checksums` input, which CI leaves at `false`; a proposal is to set it to `true`, so that a uv pin newer than the action's bundled checksums fails the job instead of installing without a checksum check (not tried) | [#53](https://github.com/jkosber/ssh-workbench/pull/53) |
-| The Windows `checks` job took 889 s of its 1,200 s limit on the last run of this pull request, after about 710 s on the two before; the suite grew from about 1,500 tests to 2,064. pytest-xdist would shorten the gate and CI (not tried) | [#61](https://github.com/jkosber/ssh-workbench/pull/61) |
+| The stub in `test_pending_request_is_bounded_and_preserves_new_selection_and_scroll` waits at most 10 s to be released. With 16 pytest-xdist workers on 16 logical CPUs the test took 14.5 s, against 5.3 s alone, and failed in four full runs of four; with four workers, the count CI uses, it passed in every run | [#63](https://github.com/jkosber/ssh-workbench/pull/63) |
+| `support.wait_for` gives a condition 5 s. `test_reload_selects_the_same_machine_not_the_same_row` ran out of it in one of two full runs with 32 workers on 16 logical CPUs, and in no run with 16 or four | [#63](https://github.com/jkosber/ssh-workbench/pull/63) |
+| `test_long_values_wrap_scroll_and_reset` presses End and then calls `wait_for_scheduled_animations`, the pattern that let `test_return_preserves_scroll_and_literal_details` read the scroll before it started. It passed 60 of 60 times with 30 ms late timers, so it was left as it is | [#63](https://github.com/jkosber/ssh-workbench/pull/63) |
 
 ## Done
 
@@ -179,6 +178,7 @@ in the pull request description.
 | - | Release 0.4.1 | [#60](https://github.com/jkosber/ssh-workbench/pull/60) | 0.4.1 |
 | - | Agent instructions audited: every rule a test can check is a test (`tests/test_tooling_*.py`, `scripts/check_commits.py` and a CI job for the commit rules), `AGENTS.md` is a short root file with a routing table, each past fix has a property test and each module its invariants, and the sixteen bugs these found are fixed | [#61](https://github.com/jkosber/ssh-workbench/pull/61) | 0.4.2 |
 | - | Release 0.4.2 | [#62](https://github.com/jkosber/ssh-workbench/pull/62) | 0.4.2 |
+| - | The gate runs the suite with four pytest-xdist workers: the Windows `checks` job took 342 s, 304 s of it pytest, against 889 s before. `asyncio_default_fixture_loop_scope` is set, which ends pytest-asyncio's warning, and two tests wait for the layout and for End's scroll instead of reading the screen too early | [#63](https://github.com/jkosber/ssh-workbench/pull/63) | Unreleased |
 
 ## Deferred ideas
 

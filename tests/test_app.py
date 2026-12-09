@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 from support import TWO_MACHINES as MACHINES
-from support import empty_lines, empty_text
+from support import empty_lines, empty_text, wait_for
 from textual.containers import VerticalScroll
 from textual.content import Content
 from textual.widgets import Footer, ListView, Static
@@ -64,6 +64,13 @@ def details(app: SSHWorkbenchApp) -> dict[str, str | None]:
     none = app.query_one("#machine-links-none", Static)
     shown["links-none"] = str(none.content) if none.display else None
     return shown
+
+
+def links_laid_out(app: SSHWorkbenchApp) -> bool:
+    """The links block is hidden or has its width. A hidden block has no size,
+    and shown again it draws nothing until the next layout gives it one."""
+    block = app.query_one("#machine-links", LinkBlock)
+    return not block.display or block.size.width > 0
 
 
 def empty_spans(app: SSHWorkbenchApp) -> list[tuple[int, str, str]]:
@@ -166,6 +173,7 @@ async def test_initial_selection_order_and_keyboard_details() -> None:
         ]
         for index, key in [(0, "up"), (1, "down"), (1, "down"), (0, "up")]:
             await pilot.press(key)
+            await wait_for(pilot, lambda: links_laid_out(app))
             assert machine_list.index == index
             assert machine_list.highlighted_child is machine_list.children[index]
             assert details(app) == EXPECTED_DETAILS[index]
