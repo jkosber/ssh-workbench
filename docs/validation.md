@@ -28,6 +28,70 @@ Not checked: what was left out, and why.
 | Screenshots | Only from fictional data; keep the rest in ignored `.local/` |
 | Automated checks | One line with the test count is enough; CI keeps the rest |
 
+## Release 0.4.3, 2026-12-09
+
+Arch Linux (Omarchy, Hyprland 0.57.2, Wayland), Ghostty 1.4.0+omarchy.2
+(JetBrainsMono Nerd Font, size 9; the wrapper printed
+`TERM=xterm-ghostty size=80x24`), Python 3.14.10, Textual 8.2.8,
+`release/0.4.3` at `cc5fb2a`. The built wheel installed as a tool into
+ignored folders (`UV_TOOL_DIR`, `UV_TOOL_BIN_DIR`), with the install output
+kept, leaving Jadon's own tool alone. A coding agent drove a floating Ghostty
+window and took screenshots with grim, as for
+[0.4.2](#release-042-2026-12-08); keys went one at a time through Hyprland's
+`send_key_state`, and window sizes were set in cells. `NO_COLOR` was unset
+and `APPDATA`, `XDG_CONFIG_HOME` and `SSH_WORKBENCH_SSH_DIR` pointed at
+ignored folders with no Workbench files. Every run used `--config` on a copy
+of the example machine file in an ignored folder, so the status rounds tried
+the example's fictional names. No SSH connection and no browser: C, K and O
+were never pressed.
+
+The smoke check sent the key list kept from the 0.4.2 check, in the same
+seven runs, and an eighth run was added for Ctrl+Q. Of its 79 screenshots, 76
+have a counterpart in the 0.4.2 run, and 53 of those matched it pixel for
+pixel. The other 23 differed: in one character, the version in the tool
+folder's path in the wrapper's command line (7); in one cell, the text cursor
+of the `id` field in a form just opened or just typed in, lit in one run
+and dark in the other (5); in the cell of Studio box's status symbol, a
+status round being in another frame or state (3); in the header and that
+cell at 60x20, behind the add form and after it closed, one run showing
+`▖ 1 checking` where the other had `○ 1 offline` (3); in the connection row of Studio box's edit form (4,
+the first row of the table, one of them also in the cursor cell); and the
+first screenshot of the first run whole, taken here before the app had drawn
+(1). The cursor blinks: the sixth run's eight screenshots of the open edit
+form, about 0.21 seconds apart, had that cell in one state in five and in
+the other in three, each as in the 0.4.2 run.
+
+| Check | Observed |
+| --- | --- |
+| The connection row, editing a direct machine | E on Studio box: the row read `○ SSH alias ● Direct (addresses)` with the lighter band on `Direct (addresses)`, where the 0.4.2 run had the band on `SSH alias`. It stayed there through seven Tabs to `export`, Space and the first Ctrl+S |
+| Installed tool | `uv tool install --reinstall` of `ssh_workbench-0.4.3-py3-none-any.whl` into new ignored folders installed ten packages, `ssh-workbench==0.4.3` and `textual==8.2.8` among them, and ended with `Installed 1 executable: ssh-workbench`; `platformdirs` came as 4.14.10 where the lockfile has 4.14.8, as a tool install does not read the lockfile. That executable's `--version` printed `ssh-workbench 0.4.3`, while the `ssh-workbench` on `PATH` printed `ssh-workbench 0.4.2`; every row below ran that executable |
+| 80x24 | 1.2 seconds after the fifth run started, the header read `2 machines · ◇ 1 can't check · ▖ 1 checking`; eight seconds after a start it read `○ 1 offline`. Garden demo was selected, with a cyan `▌`, a band and a bold name, and `1/2` in the list's label row. Its details read `◇ can't check · SSH could not` and `resolve the alias` on two rows, then `alias · garden-demo-host (not in` and `your SSH config)`, with the link's URL wrapped before `/fictional`. The result line was blank, and the nine footer keys were on one row: `c connect  o link  a add  e edit  x delete  k key  r check  ? keys  q quit` |
+| Down, Up, Tab | Down showed Studio box: `2/2`, `○ offline`, the `connect` value on three rows (`direct ·`, `studio@studio-box.example.com` and `:2222`), the key, both addresses and two links, the second URL on two rows (`https://studio-box.example` and `.com/status`). Up showed Garden demo and `1/2` again. Tab moved the thick cyan line to the details' label row and dimmed the band; a second Tab moved both back. Page Down and Page Up left Garden demo's details as they were |
+| `?` | A panel at the right of the panes listed `↑ cursor up`, `↓ cursor down`, `tab focus next`, `pgup page up` and `pgdn page down`, then the nine keys. `?` again closed it; opened once more, Escape closed it |
+| R | The header read `▖ 1 checking` with a blue block on Studio box's row; in the next screenshot, six seconds later, it read `○ 1 offline` again |
+| Resizes | The screenshots at 120x30, 60x20, 50x24, 40x16, 120x18 and 160x50 matched the 0.4.2 run's pixel for pixel. 120x30: each row showed its alias or first address at the right. 60x20: side by side, the footer on two rows, each details label above its value. 50x24: the list above the details, the footer on two rows, the header cut to `2 machines · ◇ 1 can't check`. 40x16: stacked, the header as symbols (`2 · ◇1 ○1`), the footer on three rows with all nine keys, the details with a scrollbar. 120x18: one footer row, nothing overlapping. 160x50: a header row `name  target  user` over the list, `studio-box.example…` in the target column and `studio` in the user column |
+| Details scrolling, 60x20 | Studio box's details had a scrollbar, and the `connect` value broke before `:2222`. With the details focused, Page Down and Page Up gave the same two screenshots as in the 0.4.2 run |
+| Form during a resize | E at 80x24, then 52x22: the edit form stayed open, its labels moved above their fields, the two rings stacked, the fields had a scrollbar and the buttons stayed on the last row. After Escape the browser was stacked with the footer on two rows |
+| Edit form at 160x50 and 40x16 | The seventh run, on Garden demo: its seven screenshots after the first matched the 0.4.2 run's pixel for pixel. At 40x16: labels above their fields, the two rings stacked, a scrollbar, the alias hint on two rows and `^s save` and `esc cancel` on the last row. Three Tabs moved the cyan `▌` to `alias`, which stayed in view. Back at 160x50 and then at 80x24, `alias` was still focused; Escape closed the form |
+| Add form, 80x24 and 60x20 | A opened `Add machine` over a screen dimmed to faint text. `x` then Backspace put `expected a nonempty string` in red under `id`, and typing `x` again removed the row. Tab moved the cyan `▌` to `name`. Tab, Down, Space filled the `Direct (addresses)` ring and emptied the other, and the frame grew to show `addresses`, `user`, `port`, `key` and `export` with their grey explanations. The last row was `^s save` and `esc cancel`; Escape closed the form and nothing was saved. Narrowed from 80x24 to 50x24, the labels went above their fields and the two rings stacked; back at 80x24 they were beside them again, and the typed `x` was kept |
+| Delete question, 80x24 and 60x20 | X on Garden demo: a red frame with `Delete Garden demo (garden-demo)?`, then, at 80x24, `Saving rewrites the file without its comments or formatting; the old` and `file is kept as machines.toml.bak.`, a blank row and `y delete  n keep` as the last row. At 60x20 the sentence took three rows. N kept the machine |
+| Include question | E on Studio box, seven Tabs to `export`, Space: `·` became `X`. The first Ctrl+S showed the rewrite sentence ending `Press Ctrl+S again to save.` above the buttons. The second saved and showed `Exported aliases`: the question naming the config in the ignored SSH folder, `Include ssh-workbench.config` in bold with a blank row above and below, `The file doesn't exist yet; Workbench creates it with this line.`, a blank row and `y add  n not now`, with `· Saved machine 2: studio-box.` on the dimmed result line behind it. N closed it; the result line read `· Exported aliases work once your SSH config starts with: Include` and `ssh-workbench.config` on two rows, and the `connect` value ended with the rows `:2222 · exported as ssh` and `studio-box` |
+| Whether each Ctrl key arrived | The first Ctrl+S: the rewrite sentence was on the screenshot before the second was sent. The second: the copy's SHA-256 had changed before N was sent. Ctrl+Q in the second run ended the app, which a plain `q` would also have done there. The eighth run sent Ctrl+Q with Garden demo's edit form open, where a plain `q` would have been typed into `id`: the wrapper printed `APP EXIT STATUS: 0` and the copy's SHA-256 was unchanged |
+| Quit | Ctrl+Q in the second and eighth runs and Q in the other six: the wrapper printed `APP EXIT STATUS: 0` each time, and in four of them `echo typed-ok` at the prompt printed `typed-ok`. After the run with the resizes and after the seventh, the wrapper's own lines above the prompt were cut at 40 columns, and after the run with the forms at 50 |
+| Files | A state file beside the copied machine file. Before the run with the save, the copy still had the example's SHA-256. After the save: the copy without its comments and with `export_alias = true`, `machines.toml.bak` with the example's SHA-256 and mode 600, and `ssh-workbench.config` with `Host studio-box` in the ignored SSH folder, where no `config` file was created. The sixth, seventh and eighth runs left the copy as it was (the same SHA-256 before and after). The `APPDATA` folder stayed empty and nothing changed under `examples/` |
+| Ruff check and format, `uv run --locked pytest -n 4`, `uv build`, `check_package.py` | Passed on the tree committed as `cc5fb2a`; 2118 passed, 1 skipped |
+
+Not checked: Windows Terminal and macOS with this build (the last Windows
+Terminal run is the one in the pull request 65 entry below, at `6718a73`;
+`src/` has changed since in the questions' scroll keys and in everything
+pull request 64 brought); C, K and O, as the fixture scripts were not run for
+the release; the first frame of the first run; the result line's limit of
+two rows at 120x18; Y in either question; the add form and both questions at
+160x50 and 40x16; the `?` panel at other sizes; a physical keyboard and the
+mouse; the install from the tag, which needs the tag. Of the eleven fixes
+only the connection row's highlight was seen here: the others are in the
+pull request 64 and 65 entries below or have headless tests only.
+
 ## Pull request 64: saves, the backup note and a linked file, 2026-12-09
 
 Arch Linux (Omarchy, Hyprland 0.57.2, Wayland), Ghostty 1.4.0+omarchy.2 (the
