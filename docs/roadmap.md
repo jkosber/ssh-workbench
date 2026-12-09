@@ -174,7 +174,7 @@ in the pull request description.
 | - | Agent instructions audited: every rule a test can check is a test (`tests/test_tooling_*.py`, `scripts/check_commits.py` and a CI job for the commit rules), `AGENTS.md` is a short root file with a routing table, each past fix has a property test and each module its invariants, and the sixteen bugs these found are fixed | [#61](https://github.com/jkosber/ssh-workbench/pull/61) | 0.4.2 |
 | - | Release 0.4.2 | [#62](https://github.com/jkosber/ssh-workbench/pull/62) | 0.4.2 |
 | - | The gate runs the suite with four pytest-xdist workers: the Windows `checks` job took 342 s, 304 s of it pytest, against 889 s before. `asyncio_default_fixture_loop_scope` is set, which ends pytest-asyncio's warning, and two tests wait for the layout and for End's scroll instead of reading the screen too early | [#63](https://github.com/jkosber/ssh-workbench/pull/63) | Unreleased |
-| - | Form and key picker keys: the connection row highlights its filled ring, Tab after Cancel reaches the first field, Space presses the form's buttons, keys scroll a question that does not fit, and in K's picker Up and Down choose the target system, also when keys arrive together | - | Unreleased |
+| - | Form and key picker keys: the connection row highlights its filled ring, Tab after Cancel reaches the first field, Space presses the form's buttons, keys scroll a question that does not fit, and in K's picker Up and Down choose the target system, also when keys arrive together | [#65](https://github.com/jkosber/ssh-workbench/pull/65) | Unreleased |
 
 ## Deferred ideas
 
