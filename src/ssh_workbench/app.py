@@ -1682,7 +1682,12 @@ class SSHWorkbenchApp(App[None]):
             self._resolving = reviewing
             self._reviewing = frozenset(aliases) if reviewing else frozenset()
         for machine in self.machines:
-            if not resolve and machine.alias in self._missing:
+            # An alias the running review may find listed again waits for it.
+            if (
+                not resolve
+                and machine.alias in self._missing
+                and machine.alias not in self._reviewing
+            ):
                 self._statuses[machine.id] = MachineStatus(State.NOT_FOUND)
                 continue
             self._statuses[machine.id] = MachineStatus(State.CHECKING)
