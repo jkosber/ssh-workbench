@@ -29,7 +29,7 @@ separately.
 | --- | --- |
 | Public repository | Everything pushed can be read by anyone. Real host names, accounts, infrastructure details and workspace notes stay out of Git; fixtures and screenshots are fictional; private files go in ignored `.local/`. Read the staged file list before every commit |
 | Manual runs | Any `uv run --locked ssh-workbench` with alias machines runs `ssh -G` on the real SSH config, `Match exec` included, and checks every port, the example file's fictional names too; without `--config` it also loads and edits the developer's real machine file. First point `APPDATA`, `XDG_CONFIG_HOME` and `SSH_WORKBENCH_SSH_DIR` at folders under `.local/` |
-| Real terminal | The gate is headless. A change to the screen, the terminal handoff or SSH also needs the native check scripts (`scripts/check_*.py`) in Ghostty or Windows Terminal; say what was not checked |
+| Real terminal | The gate is headless. A change to the screen, the terminal handoff or SSH also needs the native check scripts that `docs/testing.md` describes, in Ghostty or Windows Terminal; say what was not checked |
 | Scope | Only the requested task, one task per branch; no controls for features the roadmap defers |
 | Tests first | The failing test goes in its own `test:` commit before the code that makes it pass |
 | Changelog | A change a user would notice gets a line under Unreleased in `CHANGELOG.md`, and an edit to the user guide where it describes the behavior |
