@@ -28,6 +28,63 @@ Not checked: what was left out, and why.
 | Screenshots | Only from fictional data; keep the rest in ignored `.local/` |
 | Automated checks | One line with the test count is enough; CI keeps the rest |
 
+## Split of `app.py` into modules, 2026-12-09
+
+Arch Linux (Omarchy, Hyprland 0.57.2, Wayland), Ghostty 1.4.0+omarchy.2 (the
+wrapper printed `TERM=xterm-ghostty size=80x24`), and Windows 11, Windows
+Terminal 1.25.3131.0 with PowerShell 7.6.11; Python 3.14.10 and Textual 8.2.8
+on both, `refactor/split-app-modules` at `fcef285`, run with
+`uv run --locked`. A coding agent drove both, as for
+[pull request 65](#pull-request-65-form-and-key-picker-keys-2026-12-09): a
+floating Ghostty window with keys one at a time through Hyprland's
+`send_key_state` and screenshots with grim, and an owned Windows Terminal
+window through a scheduled task in the workstation's desktop session, with
+keys through `SendInput`, the screen read as text through UI Automation, and
+13 screenshots; the task was unregistered afterwards. `NO_COLOR` was unset
+and `APPDATA`, `XDG_CONFIG_HOME` and `SSH_WORKBENCH_SSH_DIR` pointed at
+ignored folders with no Workbench files. The runs without a fixture script
+used `--config` on a copy of the example machine file in an ignored folder,
+so the status rounds tried the example's fictional names. No SSH connection,
+no browser and no real key: C was never pressed, K only in `check_keys.py`
+and O only in `check_links.py`.
+
+The change moves code between files and is meant to show nothing, so the
+Ghostty run repeated the [0.4.3 release check](#release-043-2026-12-09): its
+key list, its eight runs and its screenshot names. Of the 79 screenshots, 53
+matched that run's pixel for pixel. The other 26 differed: in the wrapper's
+command line above the prompt after a quit, `uv run --locked ssh-workbench`
+here and the installed tool's path there, with the prompt one row higher
+(12); in one cell, the text cursor of the `id` field in six of the eight
+screenshots of the open edit form taken about 0.2 seconds apart, lit in one
+run and dark in the other (6); in the cell of Studio box's status symbol, a
+status round being in another frame or state (5); in the header and that cell
+at 60x20, behind the add form, one run showing `▖ 1 checking` where the other
+had `○ 1 offline` (2); and the first screenshot of the first run whole,
+taken in the 0.4.3 run before the app had drawn (1). Each of the 26 was
+looked at beside its counterpart.
+
+| Check | Observed |
+| --- | --- |
+| Screenshots equal to the 0.4.3 run's, Ghostty | Among the 53: the main screen at 80x24, 120x30, 60x20, 50x24, 40x16, 120x18 and 160x50; Down, Up, Tab, Page Down and Page Up; the `?` panel open, closed by `?` and closed by Escape; the edit form at 80x24, 160x50 and 40x16 and after three Tabs at 40x16; the add form at 80x24 with its error row, with `Direct (addresses)` chosen and at 50x24; the delete question at 80x24 and 60x20; Studio box's edit form with `export` ticked and after the first Ctrl+S |
+| Whether each Ctrl key arrived, Ghostty | The first Ctrl+S: the screenshot showed the rewrite sentence ending `Press Ctrl+S again to save.` before the second was sent. The second: the copy's SHA-256 had changed and the screenshot showed `Exported aliases` before N was sent. Ctrl+Q with Garden demo's edit form open, where a plain `q` would have been typed into `id`: the wrapper printed `APP EXIT STATUS: 0` and the copy's SHA-256 was unchanged. Ctrl+Q on the main screen ended the app, which a plain `q` would also have done |
+| Files after the save, Ghostty | The copy without its comments, `machines.toml.bak` with the example's SHA-256 and mode 600, a state file beside them, and `ssh-workbench.config` in the ignored SSH folder, where no `config` file was created |
+| Key setup, `check_keys.py`, Ghostty 80x24 | K on Box: `Key login`, the intro, `Key` with `id_a.pub` marked by the `▌` and a band, `id_lab.pub` and `Create a new key: id_ed25519_box`, `Target system` with the filled ring on `Linux, macOS or other POSIX` and the empty one on `Windows (OpenSSH Server)`, and `↑↓ key  tab system  enter start  esc cancel` on the last row. Enter handed the terminal over: `SSH Workbench: installing the key; SSH may ask for the password.`, then the install child with `Install command for a POSIX target, 560 characters.` After `return`: `SSH Workbench: testing key-only login.` and the test child. After `return` the list came back with Box selected, the `key` row filled and `● Key login works. The key is saved as this machine's key. Machine 1: box` on the result line. Q: `APP EXIT STATUS: 0` |
+| Links, `check_links.py`, Ghostty 80x24 | On the picker case, O opened `Open a link` with the machine's name, `[b]First[/b] link` marked over its URL on two rows, `[b]Second[/b] link` over its URL, and `enter open  esc cancel` on the last row. Enter closed it and the result line read `› [b]First[/b] link browser request accepted. Machine 6: fixture-picker`. O, Down, Enter: the marker moved to the second link, then `› [b]Second[/b] link browser request accepted.` O, Escape: the picker closed with the same machine selected and the result line unchanged. Q: `APP EXIT STATUS: 0` |
+| Main screen, Windows Terminal 80x24 | The header read `2 machines · ◇ 1 can't check · ○ 1 offline`. Garden demo was selected with the `▌`, `1/2` in the list's label row, its details on the rows the Ghostty run showed, and the nine footer keys on one row. Down showed Studio box: `2/2`, `○ offline`, the `connect` value on three rows ending `:2222`, the key, both addresses and two links, the second URL on two rows |
+| `?`, Windows Terminal | The panel at the right listed `↑ cursor up`, `↓ cursor down`, `tab focus next`, `pgup page up` and `pgdn page down`, then the nine keys; Escape closed it |
+| Edit form, Windows Terminal | E on Studio box: `Edit machine` over the dimmed screen with the machine's values, the filled ring on `Direct (addresses)`, `·` on `export`, and `^s save` and `esc cancel` on the last row. Tab, Tab moved the `▌` to the connection row, with the band on `Direct (addresses)`. Escape closed it |
+| Delete question, Windows Terminal | X: a red frame with `Delete Studio box (studio-box)?`, the rewrite sentence on two rows, a blank row and `y delete  n keep`. N closed it and the machine stayed; the copy's SHA-256 was the same before and after the run |
+| Links, `check_links.py`, Windows Terminal 80x24 | The same keys as in Ghostty, with the same picker rows and the same two result lines; after Escape the picker was gone and the list showed the picker case selected |
+| Quit, Windows Terminal | Q in both runs: `APP EXIT STATUS: 0`, and `typed-ok` typed at the wrapper's prompt showed there |
+| Look captures | `scripts/capture_look.py` drew its 11 SVG files from this branch and from `main` at `1e33300`: the two folders were equal byte for byte |
+| Ruff check and format, `uv run --locked pytest -n 4`, `uv build`, `check_package.py` | Passed at `fcef285`; 2118 passed, 1 skipped, and 2119 collected, as on `main` |
+
+Not checked: macOS; C, as `check_terminal.py` was not run (the handoff's
+code did not move, and K's handoff ran in `check_keys.py`); K with a failing
+step or Ctrl+C at a child, and K in Windows Terminal; O on the other link
+cases; any size but 80x24 in Windows Terminal; Y in either question; a
+physical keyboard and the mouse; a real SSH target and a real browser.
+
 ## Release 0.4.3, 2026-12-09
 
 Arch Linux (Omarchy, Hyprland 0.57.2, Wayland), Ghostty 1.4.0+omarchy.2
