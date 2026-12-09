@@ -110,6 +110,20 @@ class Ring(RadioButton):
         return "●" if self.value else "○"
 
 
+class Rings(RadioSet):
+    """A radio set whose highlight starts on its filled ring: RadioSet
+    highlights its first ring on mount, whichever is filled."""
+
+    def on_mount(self) -> None:
+        # Runs before RadioSet's own mount handler, which keeps the filled
+        # ring and highlights the first one.
+        self.call_later(self._highlight_pressed)
+
+    def _highlight_pressed(self) -> None:
+        for _ in range(max(self.pressed_index, 0)):
+            self.action_next_button()
+
+
 class Box(Checkbox):
     """A checkbox whose mark changes shape: X when checked."""
 
@@ -328,7 +342,7 @@ class MachineForm(WorkbenchModal[None]):
                 )
                 yield Horizontal(
                     Static("connection", classes="form-label", markup=False),
-                    RadioSet(
+                    Rings(
                         Ring("SSH alias", value=not direct, id="kind-alias"),
                         Ring("Direct (addresses)", value=direct, id="kind-direct"),
                         id="form-kind",
@@ -725,7 +739,7 @@ class KeyOptions(OptionList):
     BINDINGS = [Binding("enter", "screen.start", "Start", show=False)]
 
 
-class SystemChoice(RadioSet):
+class SystemChoice(Rings):
     """The target system: Down and Space choose, Enter starts."""
 
     # Replaces RadioSet's Enter, which toggles; Space still does.
