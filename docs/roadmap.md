@@ -179,7 +179,7 @@ in the pull request description.
 | - | Form and key picker keys: the connection row highlights its filled ring, Tab after Cancel reaches the first field, Space presses the form's buttons, keys scroll a question that does not fit, and in K's picker Up and Down choose the target system, also when keys arrive together | [#65](https://github.com/jkosber/ssh-workbench/pull/65) | 0.4.3 |
 | - | Release 0.4.3 | [#66](https://github.com/jkosber/ssh-workbench/pull/66) | 0.4.3 |
 | - | `app.py` split into modules, behavior unchanged: the theme and the stylesheet in `theme.py`, the list, footer, result-line and key-panel widgets in `widgets.py`, URL and target wrapping and the details' widgets in `details.py`, key setup's wording helpers in `keysetup.py`, the link picker in `forms.py`; `exports.py` reads SSH config lines with `sshconfig.py`'s parser instead of a copy | [#67](https://github.com/jkosber/ssh-workbench/pull/67) | Unreleased |
-| - | Backlog sorted at the project's closeout: 19 rows are under Will not fix, each with its reason, 31 stay deferred, two of them new from pull request 67's CI runs, and one row is reworded | - | Unreleased |
+| - | Backlog sorted at the project's closeout: 19 rows are under Will not fix, each with its reason, 31 stay deferred, two of them new from pull request 67's CI runs, and one row is reworded | [#68](https://github.com/jkosber/ssh-workbench/pull/68) | Unreleased |
 
 ## Deferred ideas
 
