@@ -1819,6 +1819,8 @@ class SSHWorkbenchApp(App[None]):
                 # The saved state, so a save that keeps an alias reaches it.
                 self._memory = message.memory
                 self._memory_loaded = True
+                # As loaded: the state file is written only once it changes.
+                self._state_text = format_state(message.memory, self._computer)
         for alias in self._kept_during_review:
             self._missing.pop(alias, None)
             if self._memory is not None:
