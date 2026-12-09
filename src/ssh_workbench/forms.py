@@ -5,9 +5,12 @@ and shows the first problem under its field. Saving is the app's job: the form
 hands over a valid machine and shows any problem the save reports.
 """
 
+import asyncio
 import re
 from collections.abc import Callable, Collection, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from textual import events
@@ -108,6 +111,45 @@ class Ring(RadioButton):
     @property
     def BUTTON_INNER(self) -> str:
         return "●" if self.value else "○"
+
+
+class Rings(RadioSet):
+    """A radio set whose highlight starts on its filled ring: RadioSet
+    highlights its first ring on mount, whichever is filled."""
+
+    def on_mount(self) -> None:
+        # Runs before RadioSet's own mount handler, which keeps the filled
+        # ring and highlights the first one.
+        self.call_later(self._highlight_pressed)
+
+    def _highlight_pressed(self) -> None:
+        for _ in range(max(self.pressed_index, 0)):
+            self.action_next_button()
+
+    async def action_choose(self, step: int) -> None:
+        """Move the highlight `step` places from the filled ring and fill that
+        ring. The set turns the other ring off from a message; the keys after
+        this one wait for it, so a key read in the same batch sees one filled
+        ring."""
+        rings = list(self.query(RadioButton))
+        ring = rings[(self.pressed_index + step) % len(rings)]
+        move = self.action_next_button if step > 0 else self.action_previous_button
+        for _ in range(abs(step)):
+            move()
+        ring.value = True
+        with suppress(TimeoutError):
+            async with asyncio.timeout(1):
+                while (
+                    self.pressed_button is not ring
+                    or sum(other.value for other in rings) != 1
+                ):
+                    await asyncio.sleep(0)
+
+
+class FormButton(Button):
+    """A form button: Space presses it, as Enter does."""
+
+    BINDINGS = [Binding("space", "press", "Press button", show=False)]
 
 
 class Box(Checkbox):
@@ -319,7 +361,9 @@ class MachineForm(WorkbenchModal[None]):
         self._initial = values
         with Vertical(id="machine-form") as form:
             form.border_title = "Edit machine" if machine else "Add machine"
-            with VerticalScroll(id="form-fields"):
+            # Not a Tab stop: each field scrolls itself into view, and Up, Down
+            # and Page Up or Down still reach the fields from a field.
+            with VerticalScroll(id="form-fields", can_focus=False):
                 yield _field(
                     "id", "id", Input(values["id"], id="form-id", compact=True)
                 )
@@ -328,7 +372,7 @@ class MachineForm(WorkbenchModal[None]):
                 )
                 yield Horizontal(
                     Static("connection", classes="form-label", markup=False),
-                    RadioSet(
+                    Rings(
                         Ring("SSH alias", value=not direct, id="kind-alias"),
                         Ring("Direct (addresses)", value=direct, id="kind-direct"),
                         id="form-kind",
@@ -393,10 +437,10 @@ class MachineForm(WorkbenchModal[None]):
             yield FormMessage("", id="form-message", markup=False)
             with Horizontal(id="form-buttons"):
                 # Content, because Textual parses a plain-string label as markup.
-                yield Button(
+                yield FormButton(
                     Content("^s save"), id="form-save", variant="primary", compact=True
                 )
-                yield Button(Content("esc cancel"), id="form-cancel", compact=True)
+                yield FormButton(Content("esc cancel"), id="form-cancel", compact=True)
 
     def on_mount(self) -> None:
         self._show_kind()
@@ -586,7 +630,35 @@ class MachineForm(WorkbenchModal[None]):
             self.dismiss(None)
 
 
-class ConfirmDelete(WorkbenchModal[bool]):
+class Question(WorkbenchModal[bool]):
+    """A yes-or-no question. Nothing in it takes the focus, so the screen
+    scrolls the frame's text, which can overflow a small terminal."""
+
+    BINDINGS = [
+        Binding("up", "scroll_text('up')", show=False),
+        Binding("down", "scroll_text('down')", show=False),
+        Binding("pageup", "scroll_text('page_up')", show=False),
+        Binding("pagedown", "scroll_text('page_down')", show=False),
+        Binding("home", "scroll_text('home')", show=False),
+        Binding("end", "scroll_text('end')", show=False),
+    ]
+
+    def action_scroll_text(self, how: str) -> None:
+        frame = self.query_one(".frame")
+        # Up and Down step from where the text is: scroll_up and scroll_down
+        # step from the last scroll's target, which a resize leaves behind.
+        scroll = {
+            "up": partial(frame.scroll_relative, y=-1),
+            "down": partial(frame.scroll_relative, y=1),
+            "page_up": frame.scroll_page_up,
+            "page_down": frame.scroll_page_down,
+            "home": frame.scroll_home,
+            "end": frame.scroll_end,
+        }[how]
+        scroll(animate=False)
+
+
+class ConfirmDelete(Question):
     """Ask before deleting; Y deletes, N or Escape keeps the machine."""
 
     BINDINGS = [
@@ -636,7 +708,7 @@ class ConfirmDelete(WorkbenchModal[bool]):
             self.dismiss(confirmed)
 
 
-class ConfirmInclude(WorkbenchModal[bool]):
+class ConfirmInclude(Question):
     """Ask before adding the one Include line; Y adds it, N or Escape does not."""
 
     BINDINGS = [
@@ -725,11 +797,17 @@ class KeyOptions(OptionList):
     BINDINGS = [Binding("enter", "screen.start", "Start", show=False)]
 
 
-class SystemChoice(RadioSet):
-    """The target system: Down and Space choose, Enter starts."""
+class SystemChoice(Rings):
+    """The target system: Up and Down choose, Enter starts."""
 
-    # Replaces RadioSet's Enter, which toggles; Space still does.
-    BINDINGS = [Binding("enter", "screen.start", "Start", show=False)]
+    # Replaces RadioSet's Enter, which toggles. Up and Down move the highlight
+    # and fill that ring; Space fills the highlighted ring, already filled.
+    BINDINGS = [
+        Binding("enter", "screen.start", "Start", show=False),
+        Binding("down,right", "choose(1)", "Next option", show=False),
+        Binding("up,left", "choose(-1)", "Previous option", show=False),
+        Binding("space", "choose(0)", "Choose", show=False),
+    ]
 
 
 class KeySetup(WorkbenchModal[KeyPlan | None]):

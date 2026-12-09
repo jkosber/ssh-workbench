@@ -26,7 +26,7 @@ pytestmark = [
 GARDEN = Machine("garden", "Garden", alias="garden-host")
 # Every widget of the form that takes the focus, by the kind of machine.
 FOCUS = {
-    "alias": ["fields", "id", "name", "kind", "alias", "links", "save", "cancel"],
+    "alias": ["id", "name", "kind", "alias", "links", "save", "cancel"],
     "direct": ["addresses", "user", "port", "key", "export_alias"],
 }
 BROWSER_KEYS = ["c", "u", "o", "a", "e", "x", "k", "r", "question_mark", "q", "Q"]

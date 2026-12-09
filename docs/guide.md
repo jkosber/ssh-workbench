@@ -161,8 +161,7 @@ checks each value with the same rules as the file and shows the first problem
 on a row under its field, a row that is there only while the problem is.
 **Ctrl+S** saves only a valid machine; **Escape** closes the form without
 saving. The last row holds the same two keys as buttons, `^s save` and
-`esc cancel`: click one, or Tab to it and press Enter (Space does not press
-it).
+`esc cancel`: click one, or Tab to it and press Enter or Space.
 
 | Field | Enter |
 | --- | --- |
@@ -320,8 +319,8 @@ or passphrase: SSH and `ssh-keygen` ask for them.
    an alias, the keys its SSH config offers come first. Choose the target
    system too: Linux, macOS or other POSIX, or Windows (OpenSSH Server).
    Up and Down move a cyan `▌` to the key. For Windows, press Tab to reach
-   the target system, Down to move to Windows and Space to fill its ring
-   (`●`); Down alone does not choose it. Enter starts with the system whose
+   the target system and Down to choose Windows: there Up and Down fill the
+   ring (`●`) they move to. Enter starts with the system whose
    ring is filled; Escape cancels. The bottom row names these keys:
    `↑↓ key  tab system  enter start  esc cancel`. On a small terminal the
    picker's contents scroll above that row. For an alias the list opens once SSH has
@@ -447,8 +446,8 @@ at a time, and Q still quits while it waits.
 | O | Open the selected machine's link, or choose one when it has several |
 | Enter / Escape | In the link list: open the highlighted link / cancel |
 | A / E / X | Add a machine / edit the selected one / delete it after asking |
-| Tab, Ctrl+S, Escape | In the form: next field, save, close without saving; Enter presses the button you tabbed to |
-| Up / Down, Tab, Space, Enter | In the key picker: choose a key; move to the target system, where Down and Space choose Windows; start |
+| Tab, Ctrl+S, Escape | In the form: next field, save, close without saving; Enter or Space presses the button you tabbed to |
+| Up / Down, Tab, Enter | In the key picker: choose a key; move to the target system, where Up and Down choose the system; start |
 | Y / N | When deleting: delete / keep. When asked to add the `Include` line: add / not now |
 | ? | Show or hide the key panel |
 | Escape | Hide the key panel. In a form, a question, the key picker or the link list, Escape closes that first |
@@ -456,7 +455,9 @@ at a time, and Q still quits while it waits.
 
 A form, a question or a picker darkens the screen behind it and names its own
 keys on its last row, in the footer's colors, such as `y delete  n keep` in
-the delete question and `enter open  esc cancel` in the link list.
+the delete question and `enter open  esc cancel` in the link list. On a small
+terminal a question's text scrolls above that row: Up, Down, Page Up, Page
+Down, Home and End scroll it.
 
 Letter keys work in either case, so Caps Lock and Shift make no difference.
 
