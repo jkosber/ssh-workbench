@@ -333,7 +333,9 @@ class MachineForm(WorkbenchModal[None]):
         self._initial = values
         with Vertical(id="machine-form") as form:
             form.border_title = "Edit machine" if machine else "Add machine"
-            with VerticalScroll(id="form-fields"):
+            # Not a Tab stop: each field scrolls itself into view, and Up, Down
+            # and Page Up or Down still reach the fields from a field.
+            with VerticalScroll(id="form-fields", can_focus=False):
                 yield _field(
                     "id", "id", Input(values["id"], id="form-id", compact=True)
                 )
