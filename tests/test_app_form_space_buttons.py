@@ -48,8 +48,13 @@ async def open_filled_form(app: SSHWorkbenchApp, pilot) -> MachineForm:
     return form
 
 
-def field_values(form: MachineForm) -> dict[str, str]:
-    return {selector: form.query_one(selector, Input).value for selector in FIELDS}
+def field_inputs(form: MachineForm) -> dict[str, Input]:
+    """The form's inputs, held so their values can be read after it closes."""
+    return {selector: form.query_one(selector, Input) for selector in FIELDS}
+
+
+def values(inputs: dict[str, Input]) -> dict[str, str]:
+    return {selector: widget.value for selector, widget in inputs.items()}
 
 
 @pytest.mark.parametrize(
@@ -76,6 +81,7 @@ async def test_space_presses_save_and_cancel(
     app, path = saved_app(tmp_path, text)
     async with app.run_test(size=(80, 24)) as pilot:
         form = await open_filled_form(app, pilot)
+        inputs = field_inputs(form)
         form.query_one(f"#form-{button}").focus()
         await pilot.pause()
         # Sent together, as one console read hands them over.
@@ -87,7 +93,7 @@ async def test_space_presses_save_and_cancel(
         await pilot.pause()
         assert len(app.screen_stack) == 1
         assert app.is_running
-        assert field_values(form) == FIELDS
+        assert values(inputs) == FIELDS
     assert parse_machines(path.read_text(encoding="utf-8")) == saved
     if button == "cancel":
         assert path.read_text(encoding="utf-8") == text
@@ -100,6 +106,7 @@ async def test_space_on_save_arms_then_saves_with_the_rewrite_warning(
     app, path = saved_app(tmp_path, text)
     async with app.run_test(size=(80, 24)) as pilot:
         form = await open_filled_form(app, pilot)
+        inputs = field_inputs(form)
         save = form.query_one("#form-save")
         message = form.query_one("#form-message", Static)
         save.focus()
@@ -115,5 +122,5 @@ async def test_space_on_save_arms_then_saves_with_the_rewrite_warning(
         await wait_for(pilot, lambda: not save.has_class("-active"))
         await pilot.press("space")
         await wait_for(pilot, lambda: len(app.screen_stack) == 1)
-        assert field_values(form) == FIELDS
+        assert values(inputs) == FIELDS
     assert parse_machines(path.read_text(encoding="utf-8")) == [GARDEN, WEB]
