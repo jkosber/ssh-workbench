@@ -124,6 +124,12 @@ class Rings(RadioSet):
             self.action_next_button()
 
 
+class FormButton(Button):
+    """A form button: Space presses it, as Enter does."""
+
+    BINDINGS = [Binding("space", "press", "Press button", show=False)]
+
+
 class Box(Checkbox):
     """A checkbox whose mark changes shape: X when checked."""
 
@@ -409,10 +415,10 @@ class MachineForm(WorkbenchModal[None]):
             yield FormMessage("", id="form-message", markup=False)
             with Horizontal(id="form-buttons"):
                 # Content, because Textual parses a plain-string label as markup.
-                yield Button(
+                yield FormButton(
                     Content("^s save"), id="form-save", variant="primary", compact=True
                 )
-                yield Button(Content("esc cancel"), id="form-cancel", compact=True)
+                yield FormButton(Content("esc cancel"), id="form-cancel", compact=True)
 
     def on_mount(self) -> None:
         self._show_kind()
