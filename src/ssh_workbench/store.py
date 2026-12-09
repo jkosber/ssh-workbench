@@ -66,14 +66,20 @@ def save_machines(
     keep_mode = path if current is not None and os.name == "posix" else None
     data = text.encode("utf-8")
     written = False
+    target = path
 
     def write_file() -> None:
         nonlocal written
-        replace_atomically(path, data, mode_from=keep_mode)
+        replace_atomically(target, data, mode_from=keep_mode)
         written = True
 
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_symlink():
+            # Through a link, its last target gets the new text and the link
+            # stays a link; the backup stays beside the link. A link loop is an
+            # error here, as it is when the file is read.
+            target = Path(os.path.realpath(path, strict=os.path.ALLOW_MISSING))
         if current is None:
             write_file()
         else:
