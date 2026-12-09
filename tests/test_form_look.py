@@ -600,7 +600,7 @@ async def test_tab_order_is_unchanged(
                     "form-links",
                     "form-save",
                     "form-cancel",
-                    "form-fields",
+                    "form-id",
                 ],
             ),
             (
@@ -616,7 +616,7 @@ async def test_tab_order_is_unchanged(
                     "form-links",
                     "form-save",
                     "form-cancel",
-                    "form-fields",
+                    "form-id",
                 ],
             ),
         ):

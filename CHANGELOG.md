@@ -5,6 +5,28 @@ Changes by release, newest first. Version numbers follow the policy in
 
 ## Unreleased
 
+### Fixed
+
+- Editing a direct machine, Space on the form's connection row keeps Direct
+  (addresses). Before, the row's highlight started on SSH alias, so Space
+  switched the machine to an alias.
+- In the form, Tab after `esc cancel` goes to the `id` field. Before, it
+  first stopped on the scrolling area of the fields, where nothing showed the
+  focus.
+- Space presses the form's `^s save` and `esc cancel` buttons, as Enter
+  does. Before, Space did nothing there.
+- Up, Down, Page Up, Page Down, Home and End scroll the delete and the
+  `Include` question when their text does not fit a small terminal. Before,
+  nothing in them could be scrolled from the keyboard.
+- In K's key picker, Up and Down in the target system list choose the system
+  they move to, so Tab, Down, Enter starts with Windows, as the `tab system`
+  hint suggests. Before, Down only moved the highlight and Enter then started
+  with POSIX.
+- In K's key picker, Down, Space, Up and Space in the target system list end
+  on the system those keys reached. Before, when the keys arrived together,
+  the list could end on Windows after they had reached POSIX, and Enter then
+  started with Windows.
+
 ## 0.4.2 - 2026-12-08
 
 Sixteen fixes. Most are for key paths and SSH config lines that Workbench
