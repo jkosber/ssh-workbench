@@ -28,6 +28,53 @@ Not checked: what was left out, and why.
 | Screenshots | Only from fictional data; keep the rest in ignored `.local/` |
 | Automated checks | One line with the test count is enough; CI keeps the rest |
 
+## Pull request 65: form and key picker keys, 2026-12-09
+
+Arch Linux (Omarchy, Hyprland 0.57.2, Wayland), Ghostty 1.4.0+omarchy.2 (the
+wrapper printed `TERM=xterm-ghostty size=80x24`), and Windows 11, Windows
+Terminal; Python 3.14.10 and Textual 8.2.8 on both,
+`fix/form-and-picker-keys` at `6718a73`. A coding agent drove both, as for
+[pull request 61](#pull-request-61-key-order-and-the-key-install-command-2026-12-08):
+a floating Ghostty window with keys through Hyprland's `send_key_state` and
+screenshots with grim, and an owned Windows Terminal window with keys through
+`SendInput`, the screen read as text through UI Automation, and 18
+screenshots. "Together" means the keys were sent back to back with no wait
+between them. `NO_COLOR` was unset and `APPDATA`, `XDG_CONFIG_HOME` and
+`SSH_WORKBENCH_SSH_DIR` pointed at ignored folders. No SSH connection, no
+browser and no real key: K ran in `check_keys.py`, and the form and question
+rows used `--config` on copies of the example machine file in an ignored
+folder, one of them with a third fictional machine that has a long name and a
+49-character ID; C was never pressed. Sizes: 80x24 on both; the questions at
+40x16 in Ghostty and at 48x16 in Windows Terminal, which goes no narrower.
+Every row was seen on both systems unless it names one.
+
+| Check | Observed |
+| --- | --- |
+| The form's connection row, editing a direct machine | E on Studio box: the row read `○ SSH alias ● Direct (addresses)`. After Tab, Tab the row had the `▌` and the band and bold were on `Direct (addresses)`. Space left the Direct ring filled and the addresses, user, port and key rows in place |
+| Tab after `esc cancel` | Eight more Tabs put the focus on `esc cancel`; the next Tab put the `▌` on the `id` row |
+| Space on `esc cancel` | Ten Tabs later, on the button again, Space closed the form; the machine file's SHA-256 was unchanged |
+| Space on `^s save` | With `x` added to the name and the focus on the button, the first Space showed `Saving rewrites the file without its comments or formatting; the old file is kept as machines.toml.bak. Press Ctrl+S again to save.` and the file was unchanged. A second Space closed the form, the result line read `· Saved machine 2: studio-box.`, and the file had `name = "Studio boxx"` and no comment line |
+| A letter and Space together on `^s save` | With `z` added to the name and the focus on the button, `w` and Space together: the form closed, the result line read `· Saved machine 2: studio-box.` and the file had `name = "Studio boxxz"`; the `w` reached no field |
+| Space and a letter together on `esc cancel` | With `y` added to the name (the field read `Studio boxxy`) and the focus on the button, Space and `w` together: the form closed and the file still had `name = "Studio boxx"` |
+| A delete question that does not fit | X on the long machine, in a file with comments (a 168-character name at 40x16, a 234-character one at 48x16): the frame had a scrollbar and `y delete  n keep` on its last row. Down moved the text up one row; End and Page Down showed the last line, ending `machines.toml.bak.`; Home and Page Up showed the first. The hint row was the last row after every key. In Ghostty also after a resize to 40x14 while scrolled to the end, and back to 40x16 |
+| The delete question's answers | N and Escape closed the question and left the file's SHA-256 unchanged. Y deleted the machine: the file held the other two |
+| A delete question that fits (Ghostty) | With a 62-character name the question fit at 40x16 without a scrollbar, and Down and End changed nothing. At 40x14 it had a scrollbar and the hint row was the last row |
+| An `Include` question that does not fit | E on Studio box, Space on `export`, Ctrl+S twice: the `Exported aliases` question had a scrollbar and `y add  n not now` on its last row. Down, End and Page Down showed the last line, ending `changes no other line.`; Home showed the first. The hint row was the last row after every key, in Ghostty also at 40x14 and back |
+| The `Include` question's answers | Ghostty, Y: `Include ssh-workbench.config` became the first line of the fictional SSH config in the ignored folder, with the old file kept as `config.ssh-workbench.bak`. Windows Terminal, N: the question closed, the SSH config was unchanged, and the result line read `· Exported aliases work once your SSH config starts with: Include ssh-workbench.config` |
+| Key picker, one key at a time (`check_keys.py`) | K on Box opened with the POSIX ring filled and `↑↓ key  tab system  enter start  esc cancel` on the last row. Tab, then Down filled the Windows ring; Up the POSIX ring; Right the Windows ring; Left the POSIX ring; Down, then Space left the Windows ring filled. Enter: the install child printed `Install command for a Windows target, 5422 characters.`, and after `return` at both children the result line read `● Key login works. The key is saved as this machine's key. Machine 1: box` |
+| Key picker, keys together | K, then Tab, Down and Enter together: `Install command for a Windows target, 5422 characters.` Tab, Down, Space, Up, Space and Enter: `Install command for a POSIX target, 560 characters.` Tab, Right and Enter: the Windows target. Tab, Down, Up and Enter: the POSIX target. Each run ended in `● Key login works. Machine 1: box` |
+| Key picker at 60x20 and 40x16 (Ghostty) | Tab, Down filled the Windows ring at both sizes and the hint row was last, on two rows at 40x16. Escape closed the picker and nothing started |
+| Quitting | Q ended every run with `APP EXIT STATUS: 0`. On Linux `echo ok` at the prompt printed `ok` after the form run and the picker run; on Windows text typed at the wrapper's prompt was echoed |
+
+Not checked: whether the terminal handed keys sent together to the app in one
+read (the tests cover that case headlessly); the mouse; the Windows build and
+which Windows Terminal version `wt` started; a resize of a scrolled question,
+and the picker at 60x20 and 40x16, in Windows Terminal; the key list's marker
+at 60x20 and 40x16, where the machine had one key by then; N at the `Include`
+question in Ghostty and Y in Windows Terminal; `check_keys.py` with
+`--test-status 255` and Ctrl+C at each child, and `check_terminal.py`, as the
+handoff is unchanged.
+
 ## Release 0.4.2, 2026-12-08
 
 Arch Linux (Omarchy, Hyprland 0.57.2, Wayland), Ghostty 1.4.0+omarchy.2
