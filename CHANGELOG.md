@@ -14,7 +14,10 @@ machine file that is a symbolic link, `ssh -G` and the state file.
 None of them refuses a machine file that 0.4.2 loaded. Two change behavior
 that someone may rely on: in K's key picker, Up and Down in the target system
 list now choose the system, and a save through a symbolic link writes the
-linked file instead of replacing the link.
+linked file instead of replacing the link. Such a save now fails where 0.4.2
+replaced the link with a regular file: when the link is a loop, points into a
+folder that does not exist, or points to a file in a folder Workbench cannot
+write.
 
 ### Fixed
 
@@ -55,8 +58,8 @@ linked file instead of replacing the link.
   until its answer comes. Before, it showed alias not found until then.
 - After a startup review that could not read the SSH config, saving a machine
   that keeps a missing alias updates the state file, so the next **R** does not
-  mark the alias missing again; a startup that changes nothing leaves the state
-  file as it is. Before, the save never reached the state file.
+  mark the alias missing again; after such a startup, a state that did not
+  change is not written. Before, the save never reached the state file.
 
 ## 0.4.2 - 2026-12-08
 

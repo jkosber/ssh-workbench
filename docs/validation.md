@@ -90,7 +90,9 @@ two rows at 120x18; Y in either question; the add form and both questions at
 160x50 and 40x16; the `?` panel at other sizes; a physical keyboard and the
 mouse; the install from the tag, which needs the tag. Of the eleven fixes
 only the connection row's highlight was seen here: the others are in the
-pull request 64 and 65 entries below or have headless tests only.
+pull request 64 and 65 entries below or have headless tests only. The 40x16
+check of the 0.4.1 entry, an error row above the focused field, was not
+repeated.
 
 ## Pull request 64: saves, the backup note and a linked file, 2026-12-09
 
