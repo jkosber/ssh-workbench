@@ -32,7 +32,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
-      - run: uv run --locked pytest -n auto
+      - run: uv run --locked pytest -n 4
       - run: uv build
       - run: uv run --locked python scripts/check_package.py
 
