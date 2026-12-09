@@ -33,15 +33,19 @@ PACKAGE_MODULES = (
     "ssh_workbench.app",
     "ssh_workbench.cli",
     "ssh_workbench.config",
+    "ssh_workbench.details",
     "ssh_workbench.display",
     "ssh_workbench.exports",
     "ssh_workbench.forms",
     "ssh_workbench.keys",
+    "ssh_workbench.keysetup",
     "ssh_workbench.links",
     "ssh_workbench.ssh",
     "ssh_workbench.sshconfig",
     "ssh_workbench.status",
     "ssh_workbench.store",
+    "ssh_workbench.theme",
+    "ssh_workbench.widgets",
 )
 
 
