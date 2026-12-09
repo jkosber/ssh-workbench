@@ -1,4 +1,5 @@
-"""Machine-checked invariants of the list and details view helpers in app.py.
+"""Machine-checked invariants of the list and details view helpers in app.py
+and details.py.
 
 Run from the repository, on one line:
 

@@ -4,6 +4,9 @@ Only `Host` and `Include` lines are interpreted. An `Include` target whose name,
 or whose resolved name when it is a symbolic link, looks like a key file,
 `known_hosts` or `authorized_keys` is never opened; the rule goes by name, so a
 key file with an ordinary name, or a hard link to one, is read like any target.
+
+`config_line` and `config_words` read one line as OpenSSH does. `exports.py`
+uses them too, to find its `Include` line, so a change to them changes both.
 """
 
 import glob
@@ -111,6 +114,8 @@ def config_line(line: str) -> tuple[str, str] | None:
 
 
 def config_words(text: str) -> list[str]:
+    """The words of a config line's arguments, quoted or bare, up to a word that
+    starts with `#`."""
     words = []
     for match in _WORD.finditer(text):
         quoted, plain = match.groups()
