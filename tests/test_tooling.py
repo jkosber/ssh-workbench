@@ -177,10 +177,12 @@ def test_ci_runs_once_for_a_push_to_a_pull_request() -> None:
 
 def test_ci_runs_pytest_in_parallel() -> None:
     # The gate is the checks job's commands. The workers are asked for there and
-    # not in addopts, so a single test and a mutmut run start none.
+    # not in addopts, so a single test and a mutmut run start none. Four is what
+    # a hosted runner has CPUs for; one worker for each CPU of a larger machine
+    # ran a test's timing budget out.
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     steps = [line.strip() for line in workflow.splitlines() if "pytest" in line]
-    assert steps == ["- run: uv run --locked pytest -n auto"]
+    assert steps == ["- run: uv run --locked pytest -n 4"]
 
 
 def test_pytest_asyncio_fixture_loop_scope_is_set() -> None:
