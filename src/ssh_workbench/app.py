@@ -225,6 +225,8 @@ class AliasesReviewed(Message):
     review: Review | None
     # After a failed review, the aliases the saved state lists as missing.
     known_missing: tuple[str, ...] = ()
+    # After a failed review, the saved state it loaded, if any.
+    memory: AliasMemory | None = None
 
 
 class StatusSymbol(Widget):
@@ -1785,7 +1787,13 @@ class SSHWorkbenchApp(App[None]):
         if not self._status_closed.is_set():
             try:
                 self.post_message(
-                    AliasesReviewed(round_id, names, result, known_missing)
+                    AliasesReviewed(
+                        round_id,
+                        names,
+                        result,
+                        known_missing,
+                        memory if result is None else None,
+                    )
                 )
             except RuntimeError:
                 # The event loop may close between the guard and enqueue.
@@ -1807,6 +1815,10 @@ class SSHWorkbenchApp(App[None]):
         else:
             for alias in message.known_missing:
                 self._missing.setdefault(alias, None)
+            if self._memory is None and message.memory is not None:
+                # The saved state, so a save that keeps an alias reaches it.
+                self._memory = message.memory
+                self._memory_loaded = True
         for alias in self._kept_during_review:
             self._missing.pop(alias, None)
             if self._memory is not None:
