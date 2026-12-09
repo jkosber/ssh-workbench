@@ -608,7 +608,33 @@ class MachineForm(WorkbenchModal[None]):
             self.dismiss(None)
 
 
-class ConfirmDelete(WorkbenchModal[bool]):
+class Question(WorkbenchModal[bool]):
+    """A yes-or-no question. Nothing in it takes the focus, so the screen
+    scrolls the frame's text, which can overflow a small terminal."""
+
+    BINDINGS = [
+        Binding("up", "scroll_text('up')", show=False),
+        Binding("down", "scroll_text('down')", show=False),
+        Binding("pageup", "scroll_text('page_up')", show=False),
+        Binding("pagedown", "scroll_text('page_down')", show=False),
+        Binding("home", "scroll_text('home')", show=False),
+        Binding("end", "scroll_text('end')", show=False),
+    ]
+
+    def action_scroll_text(self, how: str) -> None:
+        frame = self.query_one(".frame")
+        scroll = {
+            "up": frame.scroll_up,
+            "down": frame.scroll_down,
+            "page_up": frame.scroll_page_up,
+            "page_down": frame.scroll_page_down,
+            "home": frame.scroll_home,
+            "end": frame.scroll_end,
+        }[how]
+        scroll(animate=False)
+
+
+class ConfirmDelete(Question):
     """Ask before deleting; Y deletes, N or Escape keeps the machine."""
 
     BINDINGS = [
@@ -658,7 +684,7 @@ class ConfirmDelete(WorkbenchModal[bool]):
             self.dismiss(confirmed)
 
 
-class ConfirmInclude(WorkbenchModal[bool]):
+class ConfirmInclude(Question):
     """Ask before adding the one Include line; Y adds it, N or Escape does not."""
 
     BINDINGS = [
