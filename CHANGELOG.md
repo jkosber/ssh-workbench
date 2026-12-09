@@ -5,6 +5,17 @@ Changes by release, newest first. Version numbers follow the policy in
 
 ## Unreleased
 
+## 0.4.3 - 2026-12-09
+
+Eleven fixes. Six are for keys in the form, in the delete and `Include`
+questions and in K's key picker; five are for saves and their backup, a
+machine file that is a symbolic link, `ssh -G` and the state file.
+
+None of them refuses a machine file that 0.4.2 loaded. Two change behavior
+that someone may rely on: in K's key picker, Up and Down in the target system
+list now choose the system, and a save through a symbolic link writes the
+linked file instead of replacing the link.
+
 ### Fixed
 
 - Editing a direct machine, Space on the form's connection row keeps Direct
