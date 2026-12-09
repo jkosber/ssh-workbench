@@ -10,6 +10,7 @@ import re
 from collections.abc import Callable, Collection, Sequence
 from contextlib import suppress
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 from textual import events
@@ -644,9 +645,11 @@ class Question(WorkbenchModal[bool]):
 
     def action_scroll_text(self, how: str) -> None:
         frame = self.query_one(".frame")
+        # Up and Down step from where the text is: scroll_up and scroll_down
+        # step from the last scroll's target, which a resize leaves behind.
         scroll = {
-            "up": frame.scroll_up,
-            "down": frame.scroll_down,
+            "up": partial(frame.scroll_relative, y=-1),
+            "down": partial(frame.scroll_relative, y=1),
             "page_up": frame.scroll_page_up,
             "page_down": frame.scroll_page_down,
             "home": frame.scroll_home,
