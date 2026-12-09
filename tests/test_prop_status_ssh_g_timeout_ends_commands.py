@@ -54,6 +54,9 @@ def running(pid: int) -> bool:
         return False
     try:
         fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    except FileNotFoundError:
+        # Reaped since the signal check, unless the system has no /proc.
+        return not Path("/proc/self").exists()
     except OSError:
         return True
     # A zombie waits only for its new parent to reap it.
@@ -103,7 +106,10 @@ def test_a_hanging_match_exec_command_ends_with_the_ssh_g_timeout(
             time.sleep(0.01)
         left = [pid for pid in pids if running(pid)]
         for pid in left:
-            os.kill(pid, signal.SIGKILL)
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
     assert target is None
     assert left == []
 
