@@ -40,14 +40,6 @@ request for later ones. Each needs its own task before work starts.
 | Behind a form or question the main screen stays readable as faint text, while the app smoke check in the testing guide expects no readable text there; one of the two should change | 0.4.0 |
 | After a rebuild, `app.py` scrolls the list to its highlighted row with `call_after_refresh`, the pattern that let the form's scroll run on the layout from before an error row appeared; whether the screen can run that scroll before the rebuilt list is laid out was not probed | [#58](https://github.com/jkosber/ssh-workbench/pull/58) |
 
-### Status and aliases
-
-| Item | From |
-| --- | --- |
-| A save during an R review can show Alias not found for an alias that review finds listed again, until its `ssh -G` answers | 21 |
-| After a failed startup review, keeping a missing alias with a form save does not reach the state file, so the next R marks it missing again | 21 |
-| A `Match exec` command that hangs outlives `ssh -G`'s 10 s timeout and, now that `ssh -G` runs detached, the terminal too; one can pile up per startup, R or K | 21 |
-
 ### Key setup
 
 | Item | From |
@@ -63,8 +55,6 @@ request for later ones. Each needs its own task before work starts.
 | Item | From |
 | --- | --- |
 | URLs containing U+202E or U+200B pass validation; the display already escapes them | 0.1.0 review |
-| A symlinked machine file is replaced by a regular file (write to the resolved path); untested, because this Windows account cannot create symlinks | 9 |
-| A save that fails after the backup step has already replaced the previous `.bak` | 9 |
 | Link names with line breaks or surrounding spaces do not survive the edit form | 9 |
 | `Include` lines are missed when the SSH folder path contains `[` | 9 |
 | `Host` names are read on the UI thread when a form opens; a slow network share would pause the screen | 9 |
@@ -101,6 +91,7 @@ request for later ones. Each needs its own task before work starts.
 | The stub in `test_pending_request_is_bounded_and_preserves_new_selection_and_scroll` waits at most 10 s to be released. With 16 pytest-xdist workers on 16 logical CPUs the test took 14.5 s, against 5.3 s alone, and failed in four full runs of four; with four workers, the count CI uses, it passed in every run | [#63](https://github.com/jkosber/ssh-workbench/pull/63) |
 | `support.wait_for` gives a condition 5 s. `test_reload_selects_the_same_machine_not_the_same_row` ran out of it in one of two full runs with 32 workers on 16 logical CPUs, and in no run with 16 or four | [#63](https://github.com/jkosber/ssh-workbench/pull/63) |
 | `test_long_values_wrap_scroll_and_reset` presses End and then calls `wait_for_scheduled_animations`, the pattern that let `test_return_preserves_scroll_and_literal_details` read the scroll before it started. It passed 60 of 60 times with 30 ms late timers, so it was left as it is | [#63](https://github.com/jkosber/ssh-workbench/pull/63) |
+| `test_ctrl_s_saves_what_the_keys_before_it_typed[ctrl+q after ctrl+s]` reads `app.is_running` once the form has closed, before the deferred Ctrl+Q quit has run. It failed once on the Windows runner and 3 of 1,200 runs on `main` with 16 workers; a test-only fix | [#64](https://github.com/jkosber/ssh-workbench/pull/64) |
 
 ## Done
 
@@ -174,6 +165,7 @@ in the pull request description.
 | - | Agent instructions audited: every rule a test can check is a test (`tests/test_tooling_*.py`, `scripts/check_commits.py` and a CI job for the commit rules), `AGENTS.md` is a short root file with a routing table, each past fix has a property test and each module its invariants, and the sixteen bugs these found are fixed | [#61](https://github.com/jkosber/ssh-workbench/pull/61) | 0.4.2 |
 | - | Release 0.4.2 | [#62](https://github.com/jkosber/ssh-workbench/pull/62) | 0.4.2 |
 | - | The gate runs the suite with four pytest-xdist workers: the Windows `checks` job took 342 s, 304 s of it pytest, against 889 s before. `asyncio_default_fixture_loop_scope` is set, which ends pytest-asyncio's warning, and two tests wait for the layout and for End's scroll instead of reading the screen too early | [#63](https://github.com/jkosber/ssh-workbench/pull/63) | Unreleased |
+| - | Saves, `ssh -G` and alias state: a failed save keeps the previous backup, and a save whose backup cannot be replaced stands with a note on the result line; a save through a symbolic link writes its target and keeps the link; a hanging `Match exec` command ends with `ssh -G`'s timeout, through its process group on POSIX and a Job object on Windows; a save during R keeps an alias listed again checking; after a failed startup review a kept alias reaches the state file, and an unchanged state is not written | [#64](https://github.com/jkosber/ssh-workbench/pull/64) | Unreleased |
 | - | Form and key picker keys: the connection row highlights its filled ring, Tab after Cancel reaches the first field, Space presses the form's buttons, keys scroll a question that does not fit, and in K's picker Up and Down choose the target system, also when keys arrive together | [#65](https://github.com/jkosber/ssh-workbench/pull/65) | Unreleased |
 
 ## Deferred ideas

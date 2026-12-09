@@ -26,6 +26,26 @@ Changes by release, newest first. Version numbers follow the policy in
   on the system those keys reached. Before, when the keys arrived together,
   the list could end on Windows after they had reached POSIX, and Enter then
   started with Windows.
+- A save keeps the previous `machines.toml.bak` until the new file is in
+  place. Before, the backup was replaced first, so a save that then failed had
+  already lost it. When only the backup cannot be replaced, for example
+  because a folder has its name, the save stands and the result line ends with
+  "The backup machines.toml.bak could not be replaced; it holds an older
+  copy." Before, such a backup stopped every save.
+- Saving a machine file that is a symbolic link writes the file the link
+  points to and keeps the link; the backup and the state file stay next to the
+  link. Before, the save replaced the link with a regular file and the linked
+  file kept its old text.
+- When `ssh -G` gives up on an alias after 10 seconds, the commands its
+  `Match exec` lines started end with it, on Windows too. Before, a command
+  that hung kept running, and one more could pile up at each startup, **R** or
+  **K**.
+- A save during **R** leaves an alias that **R** finds listed again checking
+  until its answer comes. Before, it showed alias not found until then.
+- After a startup review that could not read the SSH config, saving a machine
+  that keeps a missing alias updates the state file, so the next **R** does not
+  mark the alias missing again; a startup that changes nothing leaves the state
+  file as it is. Before, the save never reached the state file.
 
 ## 0.4.2 - 2026-12-08
 

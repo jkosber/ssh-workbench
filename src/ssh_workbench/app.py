@@ -225,6 +225,8 @@ class AliasesReviewed(Message):
     review: Review | None
     # After a failed review, the aliases the saved state lists as missing.
     known_missing: tuple[str, ...] = ()
+    # After a failed review, the saved state it loaded, if any.
+    memory: AliasMemory | None = None
 
 
 class StatusSymbol(Widget):
@@ -544,6 +546,10 @@ class ResultSlot(Static):
     def message(self) -> str:
         """The text without the glyph; empty when unset."""
         return self._message
+
+    @property
+    def glyph(self) -> Glyph:
+        return self._glyph
 
     def set(self, message: str, glyph: Glyph) -> None:
         self._message = message
@@ -1255,6 +1261,9 @@ class SSHWorkbenchApp(App[None]):
         # Exported aliases: a problem writing Workbench's SSH config file, shown
         # after the rebuild, and whether to offer the Include line then.
         self._export_problem: str | None = None
+        # A save that stood but could not replace the previous backup: a note
+        # added to the save's result after the rebuild.
+        self._backup_note: str | None = None
         self._include_offer = False
         self._include_declined = False
 
@@ -1675,7 +1684,12 @@ class SSHWorkbenchApp(App[None]):
             self._resolving = reviewing
             self._reviewing = frozenset(aliases) if reviewing else frozenset()
         for machine in self.machines:
-            if not resolve and machine.alias in self._missing:
+            # An alias the running review may find listed again waits for it.
+            if (
+                not resolve
+                and machine.alias in self._missing
+                and machine.alias not in self._reviewing
+            ):
                 self._statuses[machine.id] = MachineStatus(State.NOT_FOUND)
                 continue
             self._statuses[machine.id] = MachineStatus(State.CHECKING)
@@ -1773,7 +1787,13 @@ class SSHWorkbenchApp(App[None]):
         if not self._status_closed.is_set():
             try:
                 self.post_message(
-                    AliasesReviewed(round_id, names, result, known_missing)
+                    AliasesReviewed(
+                        round_id,
+                        names,
+                        result,
+                        known_missing,
+                        memory if result is None else None,
+                    )
                 )
             except RuntimeError:
                 # The event loop may close between the guard and enqueue.
@@ -1795,6 +1815,12 @@ class SSHWorkbenchApp(App[None]):
         else:
             for alias in message.known_missing:
                 self._missing.setdefault(alias, None)
+            if self._memory is None and message.memory is not None:
+                # The saved state, so a save that keeps an alias reaches it.
+                self._memory = message.memory
+                self._memory_loaded = True
+                # As loaded: the state file is written only once it changes.
+                self._state_text = format_state(message.memory, self._computer)
         for alias in self._kept_during_review:
             self._missing.pop(alias, None)
             if self._memory is not None:
@@ -2212,8 +2238,16 @@ class SSHWorkbenchApp(App[None]):
         self, machines: list[Machine], select: int, retry: str = "save"
     ) -> str | None:
         """Write the file and rebuild the panes; return a problem to show, if any."""
+        stale = False
+
+        def backup_failed() -> None:
+            nonlocal stale
+            stale = True
+
         try:
-            text = save_machines(self.config_path, machines, self.file_text)
+            text = save_machines(
+                self.config_path, machines, self.file_text, backup_failed=backup_failed
+            )
         except FileChangedError:
             return self._reload_after_outside_change(retry)
         except SaveError as error:
@@ -2223,6 +2257,12 @@ class SSHWorkbenchApp(App[None]):
         self.config_supplied = True
         # Rewritten from the machine file on every save.
         self._export_problem = self._write_exports()
+        self._backup_note = (
+            f"The backup {_display_text(backup_path(self.config_path).name)} could "
+            "not be replaced; it holds an older copy."
+            if stale
+            else None
+        )
         self._rebuilding = True
         self.call_later(self._rebuild, select)
         return None
@@ -2293,6 +2333,13 @@ class SSHWorkbenchApp(App[None]):
         self.refresh_bindings()
         if self.checker is not None:
             self._start_round(resolve=False)
+        if self._backup_note is not None:
+            # The save's own result is shown by now; the note ends it. K's
+            # result ends with the machine's ID and no full stop.
+            slot = self.result.connection
+            stop = "" if slot.message.endswith(".") else "."
+            self._show_result(f"{slot.message}{stop} {self._backup_note}", slot.glyph)
+            self._backup_note = None
         if self._export_problem is not None:
             saved = self.result.connection.message
             self._show_result(f"{saved} {self._export_problem}", Glyph.FAILURE)

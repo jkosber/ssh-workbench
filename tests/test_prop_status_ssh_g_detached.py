@@ -33,6 +33,34 @@ FICTIONAL = Path(tempfile.gettempdir()) / "ssh-workbench-fictional"
 ALIASES = st.from_regex(r"[A-Za-z0-9][A-Za-z0-9._-]{0,40}", fullmatch=True)
 
 
+class Finished:
+    """A Popen stand-in for an ssh -G that has already exited."""
+
+    def __init__(self, outcome: subprocess.CompletedProcess[str]) -> None:
+        self.args = outcome.args
+        self.returncode = outcome.returncode
+        self.output = outcome.stdout
+        self.timeouts: list[float | None] = []
+
+    def __enter__(self) -> Finished:
+        return self
+
+    def __exit__(self, *details: object) -> None:
+        pass
+
+    def communicate(
+        self, input: str | None = None, timeout: float | None = None
+    ) -> tuple[str, None]:
+        self.timeouts.append(timeout)
+        return self.output, None
+
+    def poll(self) -> int:
+        return self.returncode
+
+    def wait(self, timeout: float | None = None) -> int:
+        return self.returncode
+
+
 @given(
     alias=ALIASES,
     override=st.booleans(),
@@ -47,7 +75,9 @@ def test_every_ssh_g_run_starts_detached_without_a_shell_or_input(
     timeout: float,
     exit_code: int,
 ) -> None:
-    run = Mock(return_value=subprocess.CompletedProcess([], exit_code, G_OUTPUT))
+    run = Mock(
+        return_value=Finished(subprocess.CompletedProcess([], exit_code, G_OUTPUT))
+    )
     # Neither path is created: the substituted run never reads them.
     with pytest.MonkeyPatch.context() as mp:
         if override:
@@ -55,7 +85,7 @@ def test_every_ssh_g_run_starts_detached_without_a_shell_or_input(
         else:
             mp.delenv("SSH_WORKBENCH_SSH_DIR", raising=False)
         mp.setattr(status, "find_ssh", lambda: str(FICTIONAL / "ssh"))
-        mp.setattr(status.subprocess, "run", run)
+        mp.setattr(status.subprocess, "Popen", run)
         if through_checker:
             StatusChecker().resolve_alias(alias)
         else:

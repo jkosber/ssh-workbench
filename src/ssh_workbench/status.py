@@ -6,13 +6,17 @@ ICMP. `resolve_alias` asks native SSH (`ssh -G`) where an alias points; it runs
 only when the app asks, never on the status timer.
 """
 
+import os
 import re
+import signal
 import socket
 import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
+from functools import cache
+from typing import Any
 
 from ssh_workbench.config import Machine, is_valid_ssh_alias
 from ssh_workbench.ssh import SSHLaunchError, find_ssh
@@ -93,10 +97,9 @@ def resolve_alias(alias: str, timeout: float = 10.0) -> AliasTarget | None:
             # ~/.ssh, not this folder (https://man.openbsd.org/ssh_config): no
             # test or native check puts one in the file it passes here.
             command += ["-F", str(override / "config")]
-        result = subprocess.run(
+        with subprocess.Popen(
             [*command, "--", alias],
             shell=False,
-            check=False,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             # On Windows a timeout still waits for every captured pipe to
@@ -104,16 +107,27 @@ def resolve_alias(alias: str, timeout: float = 10.0) -> AliasTarget | None:
             stderr=subprocess.DEVNULL,
             encoding="utf-8",
             errors="replace",
-            timeout=timeout,
             **_DETACHED,
-        )
+        ) as process:
+            job = _job_holding(process)
+            try:
+                output, _ = process.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                _end_ssh_g(process, job)
+                raise
+            except BaseException:
+                # As subprocess.run does: ssh is not left running.
+                process.kill()
+                raise
+            finally:
+                _close_job(job)
     except SSHLaunchError, OSError, subprocess.SubprocessError:
         return None
-    if result.returncode != 0:
+    if process.returncode != 0:
         return None
     values: dict[str, str] = {}
     identity_files: list[str] = []
-    for line in result.stdout.splitlines():
+    for line in output.splitlines():
         key, _, value = line.partition(" ")
         if key.lower() == "identityfile":
             identity_files.append(value.strip())
@@ -133,6 +147,84 @@ def resolve_alias(alias: str, timeout: float = 10.0) -> AliasTarget | None:
         tuple(identity_files),
         values.get("identitiesonly", "no").lower() == "yes",
     )
+
+
+# The rights AssignProcessToJobObject needs on the process.
+_PROCESS_TERMINATE = 0x0001
+_PROCESS_SET_QUOTA = 0x0100
+
+
+@cache
+def _kernel32() -> Any:
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateJobObjectW.argtypes = (wintypes.LPVOID, wintypes.LPCWSTR)
+    kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+    kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+    kernel32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    kernel32.TerminateJobObject.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    return kernel32
+
+
+def _job_holding(process: subprocess.Popen[str]) -> int | None:
+    """On Windows, a Job object that ssh -G joins as soon as it starts, so the
+    commands it starts join it too and a timeout can end them all. None on
+    POSIX, for an ssh that has already ended, or when the job cannot be made
+    or joined: a timeout then ends ssh alone. Closing the job ends nothing."""
+    if sys.platform != "win32" or process.poll() is not None:
+        return None
+    try:
+        kernel32 = _kernel32()
+        job = kernel32.CreateJobObjectW(None, None)
+        if not job:
+            return None
+        handle = kernel32.OpenProcess(
+            _PROCESS_SET_QUOTA | _PROCESS_TERMINATE, False, process.pid
+        )
+        try:
+            if handle and kernel32.AssignProcessToJobObject(job, handle):
+                return job
+        finally:
+            if handle:
+                kernel32.CloseHandle(handle)
+        kernel32.CloseHandle(job)
+    except OSError, AttributeError:
+        pass
+    return None
+
+
+def _close_job(job: int | None) -> None:
+    if job is not None:
+        _kernel32().CloseHandle(job)
+
+
+def _end_ssh_g(process: subprocess.Popen[str], job: int | None = None) -> None:
+    """End ssh -G at its timeout and every Match exec command it started. On
+    POSIX ssh -G leads a session of its own, so its process group holds those
+    commands; on Windows its Job object does. Ending ssh alone would leave a
+    hanging command running."""
+    if sys.platform == "win32":
+        if job is not None:
+            _kernel32().TerminateJobObject(job, 1)
+        # What subprocess.run does on a timeout: end ssh, then collect the
+        # threads that read its output.
+        process.kill()
+        process.communicate()
+        return
+    try:
+        # Before ssh is reaped, so the group's number cannot have been reused.
+        os.killpg(process.pid, signal.SIGKILL)
+    except OSError:
+        # The group is gone already or cannot be signalled: end ssh alone.
+        process.kill()
+    process.wait()
 
 
 def check_machine(

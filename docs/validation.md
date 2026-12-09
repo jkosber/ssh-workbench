@@ -28,6 +28,35 @@ Not checked: what was left out, and why.
 | Screenshots | Only from fictional data; keep the rest in ignored `.local/` |
 | Automated checks | One line with the test count is enough; CI keeps the rest |
 
+## Pull request 64: saves, the backup note and a linked file, 2026-12-09
+
+Arch Linux (Omarchy, Hyprland 0.57.2, Wayland), Ghostty 1.4.0+omarchy.2 (the
+wrapper printed `TERM=xterm-ghostty size=80x24`), Python 3.14.10, Textual
+8.2.8, `fix/saves-ssh-g-and-alias-state` at `ebf7d10`. A coding agent drove
+a floating Ghostty window, as for
+[pull request 61](#pull-request-61-key-order-and-the-key-install-command-2026-12-08):
+keys through Hyprland's `send_key_state`, screenshots with grim, window sizes
+set in cells. `NO_COLOR` was unset and `APPDATA`, `XDG_CONFIG_HOME` and
+`SSH_WORKBENCH_SSH_DIR` pointed at ignored folders. No SSH connection, no
+browser and no key: both runs used `--config` on a file with two fictional
+direct machines in an ignored folder, and C, K and O were never pressed. In
+the first run the key sender's first two Ctrl+S arrived as a plain `s`, typed
+into the name; nothing was saved by them, and the rows below start at the
+Ctrl+S that arrived.
+
+| Check | Observed |
+| --- | --- |
+| A save while a folder has the backup's name, at 60x20 | `machines.toml.bak` was a folder holding one file. E on Garden demo, `xse` added to the name, Ctrl+S: the form closed, the file had `name = "Garden demoxse"`, and the result line's two rows read `· Saved machine 1: garden-demo. The backup machines.toml.bak could not be replaced; it holds an olde…`. The folder and its file were unchanged |
+| The note at 80x24 | Resized to 80x24, the result line showed the whole note on two rows: `· Saved machine 1: garden-demo. The backup machines.toml.bak could not be replaced; it holds an older copy.` |
+| A second save | E, `z` added to the name, Ctrl+S at 80x24: the form closed, the file had `name = "Garden demoxsez"`, and the result line showed the same note. The folder and its file were still unchanged |
+| A machine file that is a symbolic link | `machines.toml` was a relative link to `real/machines.toml`. E, `x` added to the name, Ctrl+S: the result line read `· Saved machine 1: garden-demo.` with no note. `machines.toml` was still a link to `real/machines.toml`; the linked file had `name = "Garden demox"` and mode 644 as before; `machines.toml.bak` was new beside the link, with the SHA-256 of the file before the save and mode 600 |
+| Quitting | Q ended both runs with `APP EXIT STATUS: 0` |
+
+Not checked: Windows Terminal, as the branch changes no key and no terminal
+handoff; a hanging `Match exec` command, a save during R and a failed
+startup review, which have tests and no real-terminal run; an absolute link,
+a chain of links and a link loop; the note at other sizes; the mouse.
+
 ## Pull request 65: form and key picker keys, 2026-12-09
 
 Arch Linux (Omarchy, Hyprland 0.57.2, Wayland), Ghostty 1.4.0+omarchy.2 (the

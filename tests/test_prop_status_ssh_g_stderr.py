@@ -21,7 +21,7 @@ from hypothesis import strategies as st
 from ssh_workbench import status
 from ssh_workbench.status import AliasTarget, resolve_alias
 
-REAL_RUN = subprocess.run
+REAL_POPEN = subprocess.Popen
 # The Match exec stand-in holds stderr until the test releases it, so no check
 # depends on how long anything takes. This cap is only a safety net for a run
 # that never releases it; it is longer than resolve_alias's own 10 s timeout.
@@ -131,14 +131,14 @@ def test_a_child_holding_stderr_never_delays_or_changes_the_answer(
             encoding="utf-8",
         )
 
-        def run(command: list[str], **options: object) -> object:
+        def popen(command: list[str], **options: object) -> object:
             assert command[0] == "fictional-ssh"
-            return REAL_RUN(
+            return REAL_POPEN(
                 [sys.executable, str(here / "fake_ssh.py"), *command[1:]], **options
             )
 
         patch.setattr(status, "find_ssh", lambda: "fictional-ssh")
-        patch.setattr(status.subprocess, "run", run)
+        patch.setattr(status.subprocess, "Popen", popen)
         try:
             result = resolve_alias("lab-host")
             # Still running: the child had not let go of stderr when the

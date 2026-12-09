@@ -95,6 +95,7 @@ def test_failed_replace_leaves_the_file_and_no_temporary_file(
 ) -> None:
     path = tmp_path / "machines.toml"
     path.write_bytes(ORIGINAL)
+    backup_path(path).write_bytes(OTHER)
     _, loaded = read_machines(path)
     real_replace = os.replace
 
@@ -110,9 +111,10 @@ def test_failed_replace_leaves_the_file_and_no_temporary_file(
 
     assert str(caught.value) == "Could not save the machine file: permission denied."
     assert caught.value.__suppress_context__
+    # The previous backup is kept, not replaced by the file the save left.
     assert snapshot(tmp_path) == {
         "machines.toml": ORIGINAL,
-        "machines.toml.bak": ORIGINAL,
+        "machines.toml.bak": OTHER,
     }
 
 

@@ -891,7 +891,7 @@ def save_boundaries(run: SimpleNamespace) -> Iterator[None]:
     write ends. Entered once for many cases: patching is the slow part."""
     from ssh_workbench.store import FileChangedError, SaveError
 
-    def save_machines(path, machines, expected):
+    def save_machines(path, machines, expected, *, backup_failed=None):
         if run.outcome == "save-error":
             raise SaveError("Could not save the machine file: fictional.")
         if run.outcome == "changed":

@@ -64,25 +64,57 @@ def test_the_alias_rule_accepts_one_safe_token(alias: str) -> None:
     assert is_valid_ssh_alias(alias) is alias_spec(alias)
 
 
-class FakeRun:
+class Finished:
+    """A Popen stand-in for an ssh -G that has already exited."""
+
+    def __init__(self, outcome: subprocess.CompletedProcess[str]) -> None:
+        self.args = outcome.args
+        self.returncode = outcome.returncode
+        self.output = outcome.stdout
+        self.timeouts: list[float | None] = []
+
+    def __enter__(self) -> Finished:
+        return self
+
+    def __exit__(self, *details: object) -> None:
+        pass
+
+    def communicate(
+        self, input: str | None = None, timeout: float | None = None
+    ) -> tuple[str, None]:
+        self.timeouts.append(timeout)
+        return self.output, None
+
+    def poll(self) -> int:
+        return self.returncode
+
+    def wait(self, timeout: float | None = None) -> int:
+        return self.returncode
+
+
+class FakePopen:
     def __init__(self, outcome: object) -> None:
         self.outcome = outcome
         self.calls: list[tuple[list[str], dict[str, object]]] = []
+        self.timeouts: list[float | None] = []
 
     def __call__(self, arguments: list[str], **options: object) -> object:
         self.calls.append((list(arguments), options))
         if isinstance(self.outcome, BaseException):
             raise self.outcome
-        return self.outcome
+        assert isinstance(self.outcome, subprocess.CompletedProcess)
+        process = Finished(self.outcome)
+        process.timeouts = self.timeouts
+        return process
 
 
 def run_resolve(
     alias: str, outcome: object, folder: str | None = None
-) -> tuple[AliasTarget | None, FakeRun]:
-    run = FakeRun(outcome)
+) -> tuple[AliasTarget | None, FakePopen]:
+    run = FakePopen(outcome)
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(status, "find_ssh", lambda: FAKE_SSH)
-        patch.setattr(status.subprocess, "run", run)
+        patch.setattr(status.subprocess, "Popen", run)
         if folder is None:
             patch.delenv("SSH_WORKBENCH_SSH_DIR", raising=False)
         else:
@@ -116,7 +148,7 @@ def test_ssh_g_starts_only_for_a_valid_alias_with_fixed_arguments(
     assert options["stdin"] is subprocess.DEVNULL
     assert options["stdout"] is subprocess.PIPE
     assert options["stderr"] is subprocess.DEVNULL
-    assert options["timeout"] == 10.0
+    assert run.timeouts == [10.0]
 
 
 @given(st.integers(min_value=-(2**31), max_value=2**31), st.text())
@@ -159,7 +191,7 @@ def test_every_launch_failure_is_none() -> None:
 
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(status, "find_ssh", missing)
-            patch.setattr(status.subprocess, "run", FakeRun(AssertionError()))
+            patch.setattr(status.subprocess, "Popen", FakePopen(AssertionError()))
             assert resolve_alias("lab-host") is None, cls
 
 

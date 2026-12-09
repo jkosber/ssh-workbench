@@ -362,9 +362,11 @@ def step_count(state: str) -> list[str]:
 def test_a_save_failing_at_any_single_step_leaves_the_file_whole(
     state: str, kind: str
 ) -> None:
-    """Whichever step fails, the machine file holds its old bytes (or is still
-    absent), the backup holds the old backup or the old file, no temporary file
-    remains, and the same save then succeeds."""
+    """Whichever step fails before the new file is in place, the machine file
+    holds its old bytes (or is still absent), the backup holds the old backup,
+    no temporary file remains, and the same save then succeeds. The backup's
+    replace comes last: when it fails, the save stands with the new file, the
+    old backup stays, and the caller is told so once."""
     steps = step_count(state)
     write = ["mkstemp", "write", "flush", "fsync"]
     if state == "no-file":
@@ -375,32 +377,59 @@ def test_a_save_failing_at_any_single_step_leaves_the_file_whole(
             "mkdir",
             "read_bytes",
             *write,
-            "replace",
             *write,
             *mode,
             "replace",
+            "replace",
         ]
     error, reason = ERRORS[kind]
+    new = format_machines(MACHINES)
     for fail_at in range(len(steps)):
+        # Only the backup's replace, the last step, comes after the new file.
+        saved = state != "no-file" and fail_at == len(steps) - 1
         with tempfile.TemporaryDirectory() as root:
             path, expected = prepare(Path(root), state)
             before = contents(path.parent)
+            stale: list[str] = []
+
+            def save() -> str:
+                return save_machines(
+                    path,
+                    MACHINES,
+                    expected,
+                    backup_failed=lambda: stale.append("stale"),
+                )
 
             with injected(Faults(path.parent, fail_at, error)):
                 if reason is None:
                     with pytest.raises(KeyboardInterrupt):
-                        save_machines(path, MACHINES, expected)
+                        save()
+                elif saved:
+                    assert save() == new
                 else:
                     with pytest.raises(SaveError) as caught:
-                        save_machines(path, MACHINES, expected)
+                        save()
                     assert str(caught.value) == (
                         f"Could not save the machine file: {reason}."
                     )
 
             after = contents(path.parent)
             assert set(after) <= {FILE, BACKUP}, (steps[fail_at], after)
-            assert after.get(FILE) == before.get(FILE), steps[fail_at]
-            assert after.get(BACKUP) in (before.get(BACKUP), before.get(FILE))
+            if saved:
+                assert after.get(FILE) == new.encode("utf-8"), steps[fail_at]
+            else:
+                assert after.get(FILE) == before.get(FILE), steps[fail_at]
+            assert after.get(BACKUP) == before.get(BACKUP), steps[fail_at]
+            assert stale == (["stale"] if saved and reason else []), steps[fail_at]
+            if saved:
+                # The file already holds the save; saving it again changes
+                # nothing.
+                assert save_machines(path, MACHINES, new) == new
+                want = {FILE: new.encode("utf-8")}
+                if BACKUP in before:
+                    want[BACKUP] = before[BACKUP]
+                assert contents(path.parent) == want
+                continue
             text = save_machines(path, MACHINES, expected)
             want = {FILE: text.encode("utf-8")}
             if FILE in before:
