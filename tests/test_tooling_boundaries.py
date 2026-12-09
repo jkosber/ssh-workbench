@@ -755,8 +755,16 @@ def test_ssh_module_reads_no_file() -> None:
 
 
 def test_app_opens_no_file_but_the_ssh_config() -> None:
-    source = (SRC / "app.py").read_text(encoding="utf-8")
-    assert file_read_violations("app.py", source, APP_READ_PLACES) == []
+    for file in (
+        "app.py",
+        "details.py",
+        "forms.py",
+        "keysetup.py",
+        "theme.py",
+        "widgets.py",
+    ):
+        source = (SRC / file).read_text(encoding="utf-8")
+        assert file_read_violations(file, source, APP_READ_PLACES) == []
 
 
 def test_read_rule_allows_the_ssh_config_read_only_where_it_is() -> None:
