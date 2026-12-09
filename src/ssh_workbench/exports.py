@@ -6,11 +6,11 @@ It never changes any other line of that config.
 """
 
 import os
-import re
 from collections.abc import Sequence
 from pathlib import Path
 
 from ssh_workbench.config import Machine
+from ssh_workbench.sshconfig import config_line, config_words
 from ssh_workbench.store import replace_atomically
 
 EXPORT_NAME = "ssh-workbench.config"
@@ -18,12 +18,6 @@ INCLUDE_LINE = f"Include {EXPORT_NAME}"
 BACKUP_NAME = "config.ssh-workbench.bak"
 _SOURCE = "# Machine file: "
 _BOM = b"\xef\xbb\xbf"
-# OpenSSH ends the keyword at a space, a tab, a CR or one "=", and an argument
-# only at a space or a tab; \s would also split at FF, VT and Unicode spaces.
-_KEYWORD = re.compile(r"[ \t\r]*([A-Za-z]+)(?:[ \t\r]*=[ \t\r]*|[ \t\r]+)(.*)")
-_WORD = re.compile(r'"([^"]*)"|([^ \t]+)')
-# What OpenSSH strips from the end of a line before reading it.
-_LINE_END = " \t\r\n\f"
 
 
 class ExportError(Exception):
@@ -130,29 +124,19 @@ def include_present(text: str) -> bool:
     # Windows PowerShell 5.1 writes files that start with a byte-order mark.
     # As for SSH, only LF ends a line.
     for line in text.removeprefix(chr(0xFEFF)).split("\n"):
-        match = _KEYWORD.match(line.rstrip(_LINE_END))
-        if match is None:
+        parsed = config_line(line)
+        if parsed is None:
             continue
-        keyword = match.group(1).lower()
+        keyword, arguments = parsed
         if keyword in ("host", "match"):
             # An Include inside a block applies only to that block.
             return False
         if keyword == "include" and any(
             word == EXPORT_NAME or word.replace("\\", "/").endswith(f"/{EXPORT_NAME}")
-            for word in _words(match.group(2))
+            for word in config_words(arguments)
         ):
             return True
     return False
-
-
-def _words(text: str) -> list[str]:
-    words = []
-    for match in _WORD.finditer(text):
-        quoted, plain = match.groups()
-        if plain is not None and plain.startswith("#"):
-            break
-        words.append(quoted if quoted is not None else plain)
-    return words
 
 
 def add_include(config: Path) -> None:

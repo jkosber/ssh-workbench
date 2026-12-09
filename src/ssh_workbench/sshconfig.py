@@ -82,12 +82,12 @@ def _read(
     # the Unicode separators, which would cut one OpenSSH line in two.
     for line in text.split("\n"):
         # OpenSSH reads a line only up to its first NUL byte.
-        match = _KEYWORD.match(line.split("\x00", 1)[0].rstrip(_LINE_END))
-        if match is None:
+        parsed = config_line(line.split("\x00", 1)[0])
+        if parsed is None:
             continue
-        keyword = match.group(1).lower()
+        keyword, arguments = parsed
         if keyword == "host":
-            for word in _words(match.group(2)):
+            for word in config_words(arguments):
                 if (
                     not any(character in word for character in "*?!")
                     and is_valid_ssh_alias(word)
@@ -95,12 +95,22 @@ def _read(
                 ):
                     names.append(word)
         elif keyword == "include":
-            for word in _words(match.group(2)):
+            for word in config_words(arguments):
                 for target in _include_targets(word, folder):
                     _read(target, folder, depth + 1, seen, names)
 
 
-def _words(text: str) -> list[str]:
+def config_line(line: str) -> tuple[str, str] | None:
+    """An SSH config line's keyword, lowercased, and the text after it, or None
+    when the line holds no keyword. The line's end is stripped as OpenSSH
+    strips it; a BOM or a NUL byte is the caller's to handle."""
+    match = _KEYWORD.match(line.rstrip(_LINE_END))
+    if match is None:
+        return None
+    return match.group(1).lower(), match.group(2)
+
+
+def config_words(text: str) -> list[str]:
     words = []
     for match in _WORD.finditer(text):
         quoted, plain = match.groups()
