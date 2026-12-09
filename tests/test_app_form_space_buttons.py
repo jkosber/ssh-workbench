@@ -144,3 +144,36 @@ async def test_space_on_save_arms_then_saves_with_the_rewrite_warning(
         await wait_for(pilot, lambda: len(app.screen_stack) == 1)
         assert values(inputs) == FIELDS
     assert parse_machines(path.read_text(encoding="utf-8")) == [GARDEN, WEB]
+
+
+@pytest.mark.parametrize(
+    "keys",
+    [["space", "enter"], ["space", "space"], ["enter", "space"]],
+    ids=["space then enter", "two spaces", "enter then space"],
+)
+async def test_two_presses_together_on_save_save_an_edit_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, keys: list[str]
+) -> None:
+    # An edit, not an add: a second save of an added machine stops at its ID,
+    # which is in use by then, and would not be counted.
+    text = format_machines((GARDEN,))
+    app, path = saved_app(tmp_path, text)
+    saves = counted_saves(monkeypatch)
+    async with app.run_test(size=(80, 24)) as pilot:
+        await pilot.press("e")
+        await wait_for(pilot, lambda: showing(app, MachineForm))
+        form = app.screen
+        form.query_one("#form-name", Input).value = "Garden shed"
+        form.query_one("#form-save").focus()
+        await pilot.pause()
+        # Sent together, as one console read hands them over.
+        for key in keys:
+            app.post_message(events.Key(key, CHARACTERS.get(key, key)))
+        await wait_for(pilot, lambda: len(app.screen_stack) == 1)
+        await pilot.pause()
+        await pilot.pause()
+        assert app.is_running
+    assert saves.call_count == 1
+    assert parse_machines(path.read_text(encoding="utf-8")) == [
+        Machine("garden", "Garden shed", alias="garden-host")
+    ]
