@@ -2334,9 +2334,11 @@ class SSHWorkbenchApp(App[None]):
         if self.checker is not None:
             self._start_round(resolve=False)
         if self._backup_note is not None:
-            # The save's own result is shown by now; the note ends it.
+            # The save's own result is shown by now; the note ends it. K's
+            # result ends with the machine's ID and no full stop.
             slot = self.result.connection
-            self._show_result(f"{slot.message} {self._backup_note}", slot.glyph)
+            stop = "" if slot.message.endswith(".") else "."
+            self._show_result(f"{slot.message}{stop} {self._backup_note}", slot.glyph)
             self._backup_note = None
         if self._export_problem is not None:
             saved = self.result.connection.message
